@@ -1,0 +1,622 @@
+/* Decision Lab: four small instruments, each tied to a decision from one of my projects.
+   1. fx     - two-smoother crossover backtest on the real USD/CAD series (assets/data/usdcad.json)
+   2. crime  - coefficient explorer over the published tables of the SF crime paper
+   3. queue  - review-queue cutoff on simulated cases (the real data is confidential)
+   4. ab     - A/B test sizing from the standard two-proportion formulas
+   No libraries. Every chart is plain SVG with a hover layer and a table fallback. */
+(function () {
+  "use strict";
+  var NS = "http://www.w3.org/2000/svg";
+  var root = document.getElementById("lab");
+  if (!root) return;
+  var BASE = root.getAttribute("data-base") || "";
+
+  /* ---------- helpers ---------- */
+  function $(sel, ctx) { return (ctx || document).querySelector(sel); }
+  function $$(sel, ctx) { return Array.prototype.slice.call((ctx || document).querySelectorAll(sel)); }
+  function s(tag, attrs, parent) {
+    var n = document.createElementNS(NS, tag);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+  function fmt(v, d) { return v.toFixed(d == null ? 2 : d); }
+  function pct(v, d) { return (v * 100).toFixed(d == null ? 1 : d) + "%"; }
+  function signed(v, d) { return (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(d == null ? 2 : d); }
+  function comma(v) { return Math.round(v).toLocaleString("en-US"); }
+  function niceTicks(lo, hi, n) {
+    var span = hi - lo, step = Math.pow(10, Math.floor(Math.log10(span / n)));
+    var err = span / n / step;
+    if (err >= 7.5) step *= 10; else if (err >= 3.5) step *= 5; else if (err >= 1.5) step *= 2;
+    var out = [], v = Math.ceil(lo / step) * step;
+    for (; v <= hi + 1e-12; v += step) out.push(Math.abs(v) < 1e-12 ? 0 : v);
+    return out;
+  }
+
+  function widthOf(svg) {
+    var w = svg.getBoundingClientRect().width || 720;
+    return Math.round(Math.min(720, Math.max(300, w)));
+  }
+  var redraws = [], rzT = null, lastW = window.innerWidth;
+  window.addEventListener("resize", function () {
+    if (window.innerWidth === lastW) return;
+    lastW = window.innerWidth; clearTimeout(rzT);
+    rzT = setTimeout(function () { redraws.forEach(function (f) { f(); }); }, 150);
+  });
+
+  var tip = document.createElement("div");
+  tip.className = "lab-tip"; tip.setAttribute("role", "status"); tip.hidden = true;
+  document.body.appendChild(tip);
+  function showTip(html, x, y) {
+    tip.innerHTML = html; tip.hidden = false;
+    var w = tip.offsetWidth, h = tip.offsetHeight, vw = document.documentElement.clientWidth;
+    var left = Math.min(Math.max(8, x + 14), vw - w - 8), top = y - h - 12;
+    if (top < 8) top = y + 16;
+    tip.style.left = left + window.scrollX + "px"; tip.style.top = top + window.scrollY + "px";
+  }
+  function hideTip() { tip.hidden = true; }
+
+  function seg(group, onPick) {
+    $$("button", group).forEach(function (b) {
+      b.addEventListener("click", function () {
+        $$("button", group).forEach(function (o) { o.classList.toggle("is-on", o === b); o.setAttribute("aria-pressed", o === b); });
+        onPick(b.getAttribute("data-v"));
+      });
+    });
+  }
+  function setSeg(group, v) {
+    $$("button", group).forEach(function (o) { var on = o.getAttribute("data-v") === String(v); o.classList.toggle("is-on", on); o.setAttribute("aria-pressed", on); });
+  }
+
+  /* ======================================================================
+     1. FX: two-smoother crossover on USD/CAD, a faithful port of the notebook
+     ====================================================================== */
+  var FX = {};
+  FX.backtest = function (C, a, b, x, decel, costBps, wantCurve) {
+    var n = C.length, f = new Float64Array(n), sl = new Float64Array(n), pos = new Int8Array(n);
+    f[0] = sl[0] = C[0];
+    for (var t = 1; t < n; t++) { f[t] = (1 - a) * f[t - 1] + a * C[t]; sl[t] = (1 - b) * sl[t - 1] + b * C[t]; }
+    var cur = 0;
+    for (t = 1; t < n; t++) {
+      var nw = cur;
+      if (f[t - 1] <= sl[t - 1] && f[t] > sl[t] + x) nw = 1;
+      else if (f[t - 1] >= sl[t - 1] && f[t] < sl[t] - x) nw = -1;
+      if (decel && t > 1) {
+        var d = sl[t] - sl[t - 1];
+        if (cur === 1 && d < 0) nw = 0;
+        if (cur === -1 && d > 0) nw = 0;
+      }
+      pos[t] = nw; cur = nw;
+    }
+    var cost = costBps / 10000, sr = new Float64Array(n), sum = 0, sum2 = 0, eq = 1;
+    var curve = wantCurve ? new Float64Array(n) : null;
+    if (curve) curve[0] = 1;
+    for (t = 1; t < n; t++) {
+      var r = pos[t - 1] * (C[t] / C[t - 1] - 1);
+      if (cost) r -= cost * Math.abs(pos[t - 1] - (t > 1 ? pos[t - 2] : 0));
+      sr[t] = r; sum += r; eq *= 1 + r;
+      if (curve) curve[t] = eq;
+    }
+    var m = n - 1, mean = sum / m;
+    for (t = 1; t < n; t++) sum2 += (sr[t] - mean) * (sr[t] - mean);
+    var sd = Math.sqrt(sum2 / (m - 1)), ann = Math.pow(1 + mean, 252) - 1, vol = sd * Math.sqrt(252);
+    // trade-level: a trade closes when the position goes flat or flips; its return is the summed daily return
+    var trades = 0, wins = 0, side = 0, acc = 0;
+    for (t = 0; t < n; t++) {
+      if (side === 0) { if (pos[t] !== 0) { side = pos[t]; acc = 0; } }
+      else {
+        acc += sr[t];
+        if (pos[t] === 0 || pos[t] !== side) { trades++; if (acc > 0) wins++; side = pos[t]; acc = 0; }
+      }
+    }
+    return { sharpe: vol ? ann / vol : 0, total: eq - 1, ann: ann, vol: vol, trades: trades, hit: trades ? wins / trades : 0, curve: curve };
+  };
+
+  FX.ALPHAS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (i) { return i * 5 / 100; });
+  FX.BETAS = [1, 2, 3, 4, 5, 6, 7, 8].map(function (i) { return i / 10; });
+
+  FX.init = function (data) {
+    var C = new Float64Array(data.close.length), T = new Float64Array(data.close.length);
+    var d0 = Date.parse(data.start + "T00:00:00Z"), day = 0;
+    for (var i = 0; i < C.length; i++) { C[i] = data.close[i] / 10000; day += data.gap[i]; T[i] = d0 + day * 864e5; }
+    FX.C = C; FX.T = T;
+    var st = { ai: 4, bi: 6, x: 0, decel: false, cost: 0 };   // alpha 0.20, beta 0.60: the report's best
+    var box = $("#fx");
+    var aIn = $("#fx-a", box), bIn = $("#fx-b", box), cIn = $("#fx-cost", box);
+
+    function alpha() { return FX.ALPHAS[st.ai - 1]; }
+    function beta() { return FX.BETAS[st.bi - 1]; }
+    function sync() {
+      aIn.value = st.ai; bIn.value = st.bi; cIn.value = st.cost * 2;
+      $("#fx-a-v", box).textContent = fmt(alpha(), 2);
+      $("#fx-b-v", box).textContent = fmt(beta(), 2);
+      $("#fx-cost-v", box).textContent = st.cost ? fmt(st.cost, 1) + " bp" : "none";
+      $("#fx-decel", box).checked = st.decel;
+      setSeg($("#fx-buf", box), st.x);
+      $$("[data-preset]", box).forEach(function (b) {
+        var p = b.getAttribute("data-preset").split(",");
+        b.classList.toggle("is-on", +p[0] === st.ai && +p[1] === st.bi && !st.x && !st.decel && !st.cost);
+      });
+    }
+    aIn.addEventListener("input", function () {
+      st.ai = +aIn.value;
+      if (alpha() >= beta() - 1e-9) st.bi = Math.min(8, Math.floor(alpha() * 10 + 1e-9) + 1);
+      if (alpha() >= beta() - 1e-9) st.ai = Math.round((beta() - 0.05) / 0.05);
+      run(false);
+    });
+    bIn.addEventListener("input", function () {
+      st.bi = +bIn.value;
+      if (alpha() >= beta() - 1e-9) st.ai = Math.max(1, Math.round((beta() - 0.05) / 0.05));
+      run(false);
+    });
+    cIn.addEventListener("input", function () { st.cost = +cIn.value / 2; run(true); });
+    seg($("#fx-buf", box), function (v) { st.x = +v; run(true); });
+    $("#fx-decel", box).addEventListener("change", function (e) { st.decel = e.target.checked; run(true); });
+    $$("[data-preset]", box).forEach(function (b) {
+      b.addEventListener("click", function () {
+        var p = b.getAttribute("data-preset").split(",");
+        st.ai = +p[0]; st.bi = +p[1]; st.x = 0; st.decel = false; st.cost = 0; run(true);
+      });
+    });
+
+    var grid = null;
+    function run(regrid) {
+      sync();
+      var r = FX.backtest(C, alpha(), beta(), st.x, st.decel, st.cost, true);
+      var hold = C[C.length - 1] / C[0] - 1;
+      $("#fx-sharpe", box).textContent = fmt(r.sharpe, 2);
+      $("#fx-total", box).textContent = signed(r.total * 100, 0) + "%";
+      $("#fx-trades", box).textContent = comma(r.trades);
+      $("#fx-hit", box).textContent = pct(r.hit, 1);
+      var note = "";
+      if (st.cost) {
+        var r0 = FX.backtest(C, alpha(), beta(), st.x, st.decel, 0, false);
+        note = "Before costs: Sharpe " + fmt(r0.sharpe, 2) + ", total " + signed(r0.total * 100, 0) + "%.";
+      } else {
+        note = "Holding USD/CAD over the same span returned " + signed(hold * 100, 0) + "%.";
+      }
+      $("#fx-note", box).textContent = note;
+      FX.drawCurve(r.curve);
+      if (regrid || !grid) grid = FX.grid(st);
+      FX.drawGrid(grid, st, function (ai, bi) { st.ai = ai; st.bi = bi; run(false); });
+    }
+    run(true);
+    redraws.push(function () { run(false); });
+  };
+
+  FX.grid = function (st) {
+    var out = [];
+    FX.BETAS.forEach(function (b, bi) {
+      FX.ALPHAS.forEach(function (a, ai) {
+        if (a < b - 1e-9) out.push({ ai: ai + 1, bi: bi + 1, a: a, b: b, r: FX.backtest(FX.C, a, b, st.x, st.decel, st.cost, false) });
+      });
+    });
+    return out;
+  };
+
+  FX.drawCurve = function (curve) {
+    var svg = $("#fx-curve"), C = FX.C, T = FX.T, n = C.length;
+    clear(svg);
+    var W = widthOf(svg), narrow = W < 520, H = narrow ? 230 : 270, m = { l: 44, r: narrow ? 12 : 104, t: 14, b: 28 };
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    var hold = new Float64Array(n), lo = Infinity, hi = -Infinity;
+    for (var i = 0; i < n; i++) { hold[i] = C[i] / C[0]; lo = Math.min(lo, curve[i], hold[i]); hi = Math.max(hi, curve[i], hold[i]); }
+    lo = Math.min(lo, 1); hi = Math.max(hi, 1);
+    var pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+    var x = function (t) { return m.l + (T[t] - T[0]) / (T[n - 1] - T[0]) * (W - m.l - m.r); };
+    var y = function (v) { return m.t + (hi - v) / (hi - lo) * (H - m.t - m.b); };
+    var g = s("g", { "class": "ax" }, svg);
+    niceTicks(lo, hi, 5).forEach(function (v) {
+      s("line", { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), "class": v === 1 ? "base" : "grid" }, g);
+      s("text", { x: m.l - 8, y: y(v) + 4, "text-anchor": "end" }, g).textContent = "$" + fmt(v, 1);
+    });
+    var y0 = new Date(T[0]).getUTCFullYear(), y1 = new Date(T[n - 1]).getUTCFullYear();
+    var ys = narrow ? 10 : 5;
+    for (var yr = Math.ceil(y0 / ys) * ys; yr <= y1; yr += ys) {
+      var tt = Date.UTC(yr, 0, 1), xx = m.l + (tt - T[0]) / (T[n - 1] - T[0]) * (W - m.l - m.r);
+      s("text", { x: xx, y: H - 8, "text-anchor": "middle" }, g).textContent = yr;
+    }
+    function path(arr) {
+      var d = "", step = 3;
+      for (var i = 0; i < n; i += step) d += (i ? "L" : "M") + x(i).toFixed(1) + " " + y(arr[i]).toFixed(1);
+      return d + "L" + x(n - 1).toFixed(1) + " " + y(arr[n - 1]).toFixed(1);
+    }
+    s("path", { d: path(hold), "class": "ln ref" }, svg);
+    s("path", { d: path(curve), "class": "ln s1" }, svg);
+    // direct labels at the right end, nudged apart
+    var ly1 = y(curve[n - 1]), ly2 = y(hold[n - 1]);
+    if (Math.abs(ly1 - ly2) < 16) { var mid = (ly1 + ly2) / 2; ly1 = mid + (ly1 < ly2 ? -8 : 8); ly2 = mid + (ly1 < ly2 ? 8 : -8); }
+    if (!narrow) {
+      s("text", { x: W - m.r + 8, y: ly1 + 4, "class": "dl" }, svg).textContent = "Strategy";
+      s("text", { x: W - m.r + 8, y: ly2 + 4, "class": "dl muted" }, svg).textContent = "Hold USD/CAD";
+    }
+    // hover layer
+    var cross = s("line", { y1: m.t, y2: H - m.b, "class": "cross", visibility: "hidden" }, svg);
+    var d1 = s("circle", { r: 4, "class": "dot s1", visibility: "hidden" }, svg);
+    var hit = s("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent" }, svg);
+    function at(ev) {
+      var pt = svg.getBoundingClientRect(), px = (ev.clientX - pt.left) / pt.width * W;
+      var frac = Math.min(1, Math.max(0, (px - m.l) / (W - m.l - m.r))), target = T[0] + frac * (T[n - 1] - T[0]);
+      var lo2 = 0, hi2 = n - 1;
+      while (hi2 - lo2 > 1) { var md = (lo2 + hi2) >> 1; if (T[md] < target) lo2 = md; else hi2 = md; }
+      var i = target - T[lo2] < T[hi2] - target ? lo2 : hi2;
+      cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible");
+      d1.setAttribute("cx", x(i)); d1.setAttribute("cy", y(curve[i])); d1.setAttribute("visibility", "visible");
+      var dt = new Date(T[i]).toISOString().slice(0, 10);
+      showTip("<b>" + dt + "</b><span class='k s1'></span>Strategy $" + fmt(curve[i], 2) + "<br><span class='k ref'></span>Hold USD/CAD $" + fmt(hold[i], 2) + "<br><span class='m'>USD/CAD " + fmt(C[i], 4) + "</span>", ev.clientX, ev.clientY);
+    }
+    hit.addEventListener("pointermove", at);
+    hit.addEventListener("pointerleave", function () { cross.setAttribute("visibility", "hidden"); d1.setAttribute("visibility", "hidden"); hideTip(); });
+  };
+
+  FX.drawGrid = function (grid, st, pick) {
+    var svg = $("#fx-grid");
+    clear(svg);
+    var cw = 52, ch = 30, m = { l: 46, t: 8, b: 34 }, W = m.l + cw * 10 + 4, H = m.t + ch * 8 + m.b;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    var maxAbs = 0, best = null;
+    grid.forEach(function (c) { maxAbs = Math.max(maxAbs, Math.abs(c.r.sharpe)); if (!best || c.r.sharpe > best.r.sharpe) best = c; });
+    maxAbs = Math.max(maxAbs, 0.05);
+    var g = s("g", { "class": "ax" }, svg);
+    FX.BETAS.forEach(function (b, bi) {
+      s("text", { x: m.l - 8, y: m.t + (7 - bi) * ch + ch / 2 + 4, "text-anchor": "end" }, g).textContent = fmt(b, 1);
+    });
+    FX.ALPHAS.forEach(function (a, ai) {
+      s("text", { x: m.l + ai * cw + cw / 2, y: m.t + 8 * ch + 16, "text-anchor": "middle" }, g).textContent = fmt(a, 2);
+    });
+    s("text", { x: m.l + 5 * cw, y: H - 2, "text-anchor": "middle", "class": "axt" }, g).textContent = "α";
+    s("text", { x: 10, y: m.t + 4 * ch + 4, "text-anchor": "middle", "class": "axt" }, g).textContent = "β";
+    grid.forEach(function (c) {
+      var v = c.r.sharpe, step = Math.min(5, Math.max(1, Math.ceil(Math.abs(v) / maxAbs * 5)));
+      var cls = Math.abs(v) < 0.005 ? "hm-0" : (v > 0 ? "hm-p" : "hm-n") + step;
+      var gx = m.l + (c.ai - 1) * cw, gy = m.t + (8 - c.bi) * ch;
+      var cell = s("g", { "class": "cell", tabindex: 0, role: "button", "aria-label": "alpha " + fmt(c.a, 2) + ", beta " + fmt(c.b, 1) + ", Sharpe " + fmt(v, 2) }, svg);
+      s("rect", { x: gx + 1, y: gy + 1, width: cw - 2, height: ch - 2, rx: 3, "class": cls }, cell);
+      s("text", { x: gx + cw / 2, y: gy + ch / 2 + 4, "text-anchor": "middle", "class": "hm-t " + (step >= 4 && cls !== "hm-0" ? "on-dark" : "") }, cell).textContent = fmt(v, 2);
+      if (c.ai === st.ai && c.bi === st.bi) s("rect", { x: gx + 1, y: gy + 1, width: cw - 2, height: ch - 2, rx: 3, "class": "hm-sel" }, cell);
+      cell.addEventListener("click", function () { pick(c.ai, c.bi); });
+      cell.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(c.ai, c.bi); } });
+      cell.addEventListener("pointermove", function (e) {
+        showTip("<b>α " + fmt(c.a, 2) + ", β " + fmt(c.b, 1) + "</b>Sharpe " + fmt(v, 2) + "<br>Total return " + signed(c.r.total * 100, 0) + "%<br>" + comma(c.r.trades) + " trades, " + pct(c.r.hit, 0) + " won", e.clientX, e.clientY);
+      });
+      cell.addEventListener("pointerleave", hideTip);
+    });
+    $("#fx-best").textContent = "Best cell at these settings: α " + fmt(best.a, 2) + ", β " + fmt(best.b, 2) + ", Sharpe " + fmt(best.r.sharpe, 2) + ".";
+  };
+
+  /* ======================================================================
+     2. SF crime: published coefficients, Tables 2-5 of the paper
+     ====================================================================== */
+  // [coef, se] per crime type in order: public order, violent, property
+  var CR = {
+    vars: ["Median household income change", "Gini index change", "Poverty rate change", "Unemployment rate change",
+      "Median home value change", "Bachelor's degree rate", "Public transit rate", "Bicycle rate", "Walking rate",
+      "White proportion", "Black proportion", "Asian proportion", "Hispanic proportion", "COVID years"],
+    logit: [
+      [[0.0095, 0.0051], [-0.0017, 0.0072], [-0.0078, 0.0049]],
+      [[-0.0031, 0.0053], [0.0077, 0.0078], [-0.0010, 0.0050]],
+      [[-0.0053, 0.0056], [-0.0117, 0.0089], [0.0087, 0.0052]],
+      [[0.0150, 0.0104], [0.0282, 0.0153], [-0.025, 0.0097]],
+      [[-0.0067, 0.0052], [0.0054, 0.0073], [0.0045, 0.0048]],
+      [[-0.059, 0.0185], [-0.061, 0.0266], [0.076, 0.0172]],
+      [[0.0336, 0.0137], [-0.0178, 0.0191], [-0.0192, 0.0129]],
+      [[-0.0313, 0.0242], [-0.0254, 0.0363], [0.0436, 0.0227]],
+      [[-0.0096, 0.0122], [0.0201, 0.0169], [-0.0047, 0.0116]],
+      [[-0.074, 0.0346], [-0.0570, 0.0475], [0.093, 0.0327]],
+      [[-0.122, 0.0254], [0.0342, 0.0346], [0.090, 0.0240]],
+      [[-0.098, 0.0348], [-0.0395, 0.0482], [0.110, 0.0327]],
+      [[-0.0333, 0.0222], [0.0301, 0.0301], [0.0118, 0.0210]],
+      [[-0.136, 0.0186], [0.0345, 0.0266], [0.110, 0.0175]]
+    ],
+    poisson: [
+      [[0.0031, 0.004], [0.0063, 0.006], [0.0062, 0.003]],
+      [[-0.0368, 0.004], [-0.0298, 0.006], [-0.0146, 0.003]],
+      [[-0.0023, 0.004], [0.0019, 0.007], [0.0431, 0.003]],
+      [[-0.0111, 0.003], [-0.0154, 0.005], [-0.0174, 0.002]],
+      [[0.0019, 0.004], [0.0288, 0.006], [0.0114, 0.003]],
+      [[-0.0714, 0.007], [-0.0600, 0.011], [0.1577, 0.005]],
+      [[0.1444, 0.005], [0.2065, 0.007], [0.0537, 0.003]],
+      [[0.5193, 0.004], [0.5297, 0.007], [0.3832, 0.003]],
+      [[0.1109, 0.004], [0.1129, 0.007], [0.0919, 0.003]],
+      [[-0.5404, 0.016], [-0.5818, 0.025], [-0.5491, 0.012]],
+      [[-0.0517, 0.008], [0.0410, 0.012], [-0.0652, 0.006]],
+      [[-0.4010, 0.014], [-0.3178, 0.022], [-0.4169, 0.010]],
+      [[-0.0225, 0.008], [0.1206, 0.013], [-0.1270, 0.006]],
+      [[-0.1861, 0.008], [-0.0044, 0.013], [-0.0780, 0.006]]
+    ],
+    negbin: [
+      [[-0.0017, 0.037], [-0.0055, 0.038], [0.0049, 0.0042]],
+      [[-0.0218, 0.036], [-0.0057, 0.037], [-0.0182, 0.0038]],
+      [[-0.0036, 0.039], [-0.0002, 0.039], [0.0358, 0.0039]],
+      [[-0.0168, 0.025], [-0.0254, 0.025], [-0.0147, 0.0027]],
+      [[-0.0243, 0.041], [0.00004, 0.041], [0.0097, 0.0032]],
+      [[-0.0488, 0.066], [-0.0627, 0.067], [0.1483, 0.0072]],
+      [[0.1484, 0.045], [0.2101, 0.046], [0.0491, 0.0035]],
+      [[0.5199, 0.049], [0.5336, 0.049], [0.3714, 0.0035]],
+      [[0.0738, 0.047], [0.0972, 0.048], [0.0892, 0.0031]],
+      [[-0.4784, 0.167], [-0.5844, 0.169], [-0.5384, 0.0158]],
+      [[-0.0037, 0.088], [0.0827, 0.088], [-0.0671, 0.0072]],
+      [[-0.3754, 0.149], [-0.3590, 0.150], [-0.4223, 0.0135]],
+      [[0.0074, 0.084], [0.1368, 0.085], [-0.1198, 0.0083]],
+      [[-0.1298, 0.084], [0.0680, 0.085], [-0.0692, 0.0071]]
+    ],
+    auc: [0.57, 0.61, 0.60],
+    r2: [[0.1224, 0.1221], [0.1487, 0.1616], [0.1168, 0.1222]],
+    names: ["Public order", "Violent", "Property"]
+  };
+  CR.short = ["Income change", "Gini change", "Poverty change", "Unemployment change", "Home value change", "Bachelor's rate",
+    "Transit rate", "Bicycle rate", "Walking rate", "White share", "Black share", "Asian share", "Hispanic share", "COVID years"];
+  CR.sig = function (c) { return Math.abs(c[0]) > 1.96 * c[1]; };
+
+  CR.init = function () {
+    var st = { k: 0, view: "tract" }, box = $("#crime");
+    seg($("#cr-type", box), function (v) { st.k = +v; draw(); });
+    seg($("#cr-view", box), function (v) { st.view = v; draw(); });
+    function draw() {
+      var k = st.k;
+      $("#cr-auc", box).textContent = fmt(CR.auc[k], 2);
+      $("#cr-r2", box).textContent = fmt(CR.r2[k][0], 3) + " / " + fmt(CR.r2[k][1], 3);
+      var sum = $("#cr-sum", box), leg = $("#cr-legend", box);
+      if (st.view === "tract") {
+        var np = CR.poisson.filter(function (r) { return CR.sig(r[k]); }).length;
+        var nb = CR.negbin.filter(function (r) { return CR.sig(r[k]); }).length;
+        sum.innerHTML = "<b>" + CR.names[k] + " crime.</b> Poisson: <b>" + np + " of 14</b> effects clear zero. Negative binomial: <b>" + nb + " of 14</b>." +
+          (np - nb >= 4 ? " The point estimates barely move; the error bars do. Most of the Poisson certainty came from assuming the variance equals the mean." :
+            " Here the two models agree on both the estimates and their precision.");
+        leg.innerHTML = "<span><i class='sw s1'></i>Poisson</span><span><i class='sw s2'></i>Negative binomial</span><span class='m'>Filled dot: 95% interval excludes zero</span>";
+        CR.forest([{ rows: CR.poisson, cls: "s1", name: "Poisson" }, { rows: CR.negbin, cls: "s2", name: "Negative binomial" }], k);
+      } else {
+        var nl = CR.logit.filter(function (r) { return CR.sig(r[k]); }).length;
+        sum.innerHTML = "<b>" + CR.names[k] + " crime, one incident at a time.</b> " + nl + " of 14 effects clear zero, but the model separates this type from the others with an AUC of only " + fmt(CR.auc[k], 2) + ". Coefficients here are on the logit scale, so compare signs with the count models, not sizes.";
+        leg.innerHTML = "<span><i class='sw s1'></i>Fixed-effects logit</span><span class='m'>Filled dot: 95% interval excludes zero</span>";
+        CR.forest([{ rows: CR.logit, cls: "s1", name: "Logit" }], k);
+      }
+      CR.table(st);
+    }
+    draw();
+    redraws.push(draw);
+  };
+
+  CR.forest = function (series, k) {
+    var svg = $("#cr-plot"); clear(svg);
+    var W = widthOf(svg), narrow = W < 560, rowH = 26, m = { l: narrow ? 138 : 222, r: 14, t: 10, b: 30 }, H = m.t + rowH * 14 + m.b;
+    var labels = narrow ? CR.short : CR.vars;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    var lo = 0, hi = 0;
+    series.forEach(function (sr) { sr.rows.forEach(function (r) { lo = Math.min(lo, r[k][0] - 1.96 * r[k][1]); hi = Math.max(hi, r[k][0] + 1.96 * r[k][1]); }); });
+    var pad = (hi - lo) * 0.05; lo -= pad; hi += pad;
+    var x = function (v) { return m.l + (v - lo) / (hi - lo) * (W - m.l - m.r); };
+    var g = s("g", { "class": "ax" }, svg);
+    niceTicks(lo, hi, narrow ? 4 : 6).forEach(function (v) {
+      s("line", { x1: x(v), x2: x(v), y1: m.t, y2: H - m.b, "class": v === 0 ? "base" : "grid" }, g);
+      s("text", { x: x(v), y: H - 10, "text-anchor": "middle" }, g).textContent = v === 0 ? "0" : signed(v, Math.abs(v) < 0.1 ? 2 : 1).replace("+", "");
+    });
+    CR.vars.forEach(function (name, i) {
+      var cy = m.t + i * rowH + rowH / 2;
+      if (i % 2 === 0) s("rect", { x: 0, y: cy - rowH / 2, width: W, height: rowH, "class": "band" }, svg);
+      s("text", { x: m.l - 10, y: cy + 4, "text-anchor": "end", "class": "rl" }, svg).textContent = labels[i];
+      var off = series.length > 1 ? 5 : 0;
+      series.forEach(function (sr, j) {
+        var c = sr.rows[i][k], yy = cy + (j === 0 ? -off : off);
+        s("line", { x1: x(c[0] - 1.96 * c[1]), x2: x(c[0] + 1.96 * c[1]), y1: yy, y2: yy, "class": "ci " + sr.cls }, svg);
+        s("circle", { cx: x(c[0]), cy: yy, r: 4.5, "class": "pt " + sr.cls + (CR.sig(c) ? " is-sig" : "") }, svg);
+      });
+      var hit = s("rect", { x: 0, y: cy - rowH / 2, width: W, height: rowH, fill: "transparent" }, svg);
+      hit.addEventListener("pointermove", function (e) {
+        var h = "<b>" + name + "</b>";
+        series.forEach(function (sr) {
+          var c = sr.rows[i][k];
+          h += "<span class='k " + sr.cls + "'></span>" + sr.name + " " + signed(c[0], 4) + " [" + signed(c[0] - 1.96 * c[1], 3) + ", " + signed(c[0] + 1.96 * c[1], 3) + "]<br>";
+        });
+        showTip(h, e.clientX, e.clientY);
+      });
+      hit.addEventListener("pointerleave", hideTip);
+    });
+  };
+
+  CR.table = function (st) {
+    var t = $("#cr-table"), k = st.k, rows;
+    if (st.view === "tract") {
+      rows = "<tr><th>Variable</th><th>Poisson (SE)</th><th>Neg. binomial (SE)</th></tr>";
+      CR.vars.forEach(function (n, i) { rows += "<tr><td>" + n + "</td><td>" + CR.poisson[i][k][0] + " (" + CR.poisson[i][k][1] + ")</td><td>" + CR.negbin[i][k][0] + " (" + CR.negbin[i][k][1] + ")</td></tr>"; });
+    } else {
+      rows = "<tr><th>Variable</th><th>FE logit (SE)</th></tr>";
+      CR.vars.forEach(function (n, i) { rows += "<tr><td>" + n + "</td><td>" + CR.logit[i][k][0] + " (" + CR.logit[i][k][1] + ")</td></tr>"; });
+    }
+    t.innerHTML = rows;
+  };
+
+  /* ======================================================================
+     3. Review queue: where to cut a ranked list (simulated cases)
+     ====================================================================== */
+  function rng(seed) {
+    return function () {
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function gauss(r) { var u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+  function phi(z) { // standard normal CDF
+    var t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989422804014327 * Math.exp(-z * z / 2);
+    var p = d * t * (0.31938153 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+    return z > 0 ? 1 - p : p;
+  }
+  function qnorm(p) { // Acklam's inverse normal
+    var a = [-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.357751867269, -30.66479806614716, 2.506628277459239],
+      b = [-54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972, -13.28068155288572],
+      c = [-0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783],
+      d = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416], q, r;
+    if (p < 0.02425) { q = Math.sqrt(-2 * Math.log(p)); return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+    if (p > 1 - 0.02425) { q = Math.sqrt(-2 * Math.log(1 - p)); return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+    q = p - 0.5; r = q * q;
+    return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+  }
+
+  var Q = { N: 4000, MAT: 0.015, MIN: 0.065, EXTRA: 0.6 };
+  Q.sample = function (seed, auc) {
+    var r = rng(seed), d = Math.SQRT2 * qnorm(auc), cases = [];
+    for (var i = 0; i < Q.N; i++) {
+      var u = r(), cls = u < Q.MAT ? 2 : (u < Q.MAT + Q.MIN ? 1 : 0);
+      var z = gauss(r);
+      cases.push({ cls: cls, score: z + (cls === 2 ? d + Q.EXTRA : cls === 1 ? d : 0) });
+    }
+    cases.sort(function (a, b) { return b.score - a.score; });
+    var ex = 0, mat = 0, cumEx = [0], cumMat = [0];
+    cases.forEach(function (c) { if (c.cls) ex++; if (c.cls === 2) mat++; cumEx.push(ex); cumMat.push(mat); });
+    var all = 0; for (var j = Q.N; j >= 0; j--) { if (cumMat[j] < mat) { all = j + 1; break; } }
+    return { cumEx: cumEx, cumMat: cumMat, ex: ex, mat: mat, allMat: all };
+  };
+
+  Q.init = function () {
+    var box = $("#queue"), st = { seed: 7, auc: 0.80, k: 30 }, smp;
+    var kIn = $("#q-k", box), aIn = $("#q-auc", box);
+    function resample() { smp = Q.sample(st.seed, st.auc); }
+    function draw() {
+      kIn.value = st.k; aIn.value = Math.round(st.auc * 100);
+      $("#q-k-v", box).textContent = st.k + "% of cases";
+      $("#q-auc-v", box).textContent = fmt(st.auc, 2);
+      var K = Math.round(Q.N * st.k / 100), found = smp.cumEx[K], mat = smp.cumMat[K];
+      var prec = K ? found / K : 0, base = smp.ex / Q.N;
+      $("#q-prec", box).textContent = pct(prec, 0);
+      $("#q-rec", box).textContent = pct(found / smp.ex, 0);
+      $("#q-mat", box).textContent = mat + " of " + smp.mat;
+      $("#q-lift", box).textContent = fmt(prec / base, 1) + "×";
+      var need = Math.ceil(smp.allMat / Q.N * 100);
+      $("#q-need", box).innerHTML = "Smallest queue that still holds every material case in this sample: <b>" + need + "% of cases</b>, cutting review volume by " + (100 - need) + "%.";
+      $("#q-set", box).setAttribute("data-k", need);
+      Q.draw(smp, st.k);
+    }
+    kIn.addEventListener("input", function () { st.k = +kIn.value; draw(); });
+    aIn.addEventListener("input", function () { st.auc = +aIn.value / 100; resample(); draw(); });
+    $("#q-set", box).addEventListener("click", function (e) { st.k = Math.max(1, Math.min(100, +e.currentTarget.getAttribute("data-k"))); draw(); });
+    $("#q-new", box).addEventListener("click", function () { st.seed = (st.seed * 48271 + 11) % 2147483647; resample(); draw(); });
+    resample(); draw();
+    redraws.push(draw);
+  };
+
+  Q.draw = function (smp, k) {
+    var svg = $("#q-plot"); clear(svg);
+    var W = widthOf(svg), H = W < 520 ? 230 : 280, m = { l: 44, r: 16, t: 12, b: 30 };
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    var x = function (v) { return m.l + v * (W - m.l - m.r); }, y = function (v) { return m.t + (1 - v) * (H - m.t - m.b); };
+    var g = s("g", { "class": "ax" }, svg);
+    [0, 0.25, 0.5, 0.75, 1].forEach(function (v) {
+      s("line", { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), "class": v === 0 ? "base" : "grid" }, g);
+      s("text", { x: m.l - 8, y: y(v) + 4, "text-anchor": "end" }, g).textContent = v * 100 + "%";
+      s("text", { x: x(v), y: H - 10, "text-anchor": "middle" }, g).textContent = v * 100 + "%";
+    });
+    s("line", { x1: x(0), y1: y(0), x2: x(1), y2: y(1), "class": "ln ref dash" }, svg);
+    function path(cum, tot) {
+      var d = "";
+      for (var i = 0; i <= Q.N; i += 20) d += (i ? "L" : "M") + x(i / Q.N).toFixed(1) + " " + y(cum[i] / tot).toFixed(1);
+      return d;
+    }
+    s("path", { d: path(smp.cumMat, smp.mat), "class": "ln s2" }, svg);
+    s("path", { d: path(smp.cumEx, smp.ex), "class": "ln s1" }, svg);
+    var K = Math.round(Q.N * k / 100);
+    s("line", { x1: x(k / 100), x2: x(k / 100), y1: m.t, y2: H - m.b, "class": "mark" }, svg);
+    s("circle", { cx: x(k / 100), cy: y(smp.cumEx[K] / smp.ex), r: 4.5, "class": "dot s1" }, svg);
+    s("circle", { cx: x(k / 100), cy: y(smp.cumMat[K] / smp.mat), r: 4.5, "class": "dot s2" }, svg);
+        var cross = s("line", { y1: m.t, y2: H - m.b, "class": "cross", visibility: "hidden" }, svg);
+    var hit = s("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent" }, svg);
+    hit.addEventListener("pointermove", function (e) {
+      var b = svg.getBoundingClientRect(), v = Math.min(1, Math.max(0, ((e.clientX - b.left) / b.width * W - m.l) / (W - m.l - m.r)));
+      var i = Math.round(v * Q.N);
+      cross.setAttribute("x1", x(i / Q.N)); cross.setAttribute("x2", x(i / Q.N)); cross.setAttribute("visibility", "visible");
+      showTip("<b>Review top " + pct(i / Q.N, 0) + "</b><span class='k s1'></span>" + pct(smp.cumEx[i] / smp.ex, 0) + " of exceptions<br><span class='k s2'></span>" + smp.cumMat[i] + " of " + smp.mat + " material", e.clientX, e.clientY);
+    });
+    hit.addEventListener("pointerleave", function () { cross.setAttribute("visibility", "hidden"); hideTip(); });
+  };
+
+  /* ======================================================================
+     4. A/B planner: two-sided two-proportion z-test
+     ====================================================================== */
+  var AB = {};
+  AB.n = function (p1, rel, alpha, power) {
+    var p2 = p1 * (1 + rel), pb = (p1 + p2) / 2, za = qnorm(1 - alpha / 2), zb = qnorm(power);
+    var num = za * Math.sqrt(2 * pb * (1 - pb)) + zb * Math.sqrt(p1 * (1 - p1) + p2 * (1 - p2));
+    return Math.ceil(num * num / ((p2 - p1) * (p2 - p1)));
+  };
+  AB.power = function (p1, rel, alpha, n) {
+    if (rel <= 0) return alpha / 2;
+    var p2 = p1 * (1 + rel), pb = (p1 + p2) / 2, za = qnorm(1 - alpha / 2);
+    return phi((Math.abs(p2 - p1) * Math.sqrt(n) - za * Math.sqrt(2 * pb * (1 - pb))) / Math.sqrt(p1 * (1 - p1) + p2 * (1 - p2)));
+  };
+  AB.mde = function (p1, alpha, power, n) {
+    var lo = 0.0001, hi = 10;
+    if (AB.power(p1, hi, alpha, n) < power) return Infinity;
+    for (var i = 0; i < 60; i++) { var md = (lo + hi) / 2; if (AB.power(p1, md, alpha, n) >= power) hi = md; else lo = md; }
+    return hi;
+  };
+
+  AB.init = function () {
+    var box = $("#ab"), st = { p: 3, mde: 10, alpha: 0.05, power: 0.8, daily: 2000, days: 14 };
+    seg($("#ab-alpha", box), function (v) { st.alpha = +v; draw(); });
+    seg($("#ab-power", box), function (v) { st.power = +v; draw(); });
+    ["p", "mde", "daily", "days"].forEach(function (k) {
+      $("#ab-" + k, box).addEventListener("input", function (e) { var v = parseFloat(e.target.value); if (isFinite(v) && v > 0) { st[k] = v; draw(); } });
+    });
+    function draw() {
+      var p1 = Math.min(st.p, 99) / 100, rel = st.mde / 100;
+      if (p1 * (1 + rel) >= 1) { $("#ab-n", box).textContent = "—"; return; }
+      var n = AB.n(p1, rel, st.alpha, st.power), days = Math.ceil(2 * n / st.daily);
+      var nCap = Math.floor(st.days * st.daily / 2), mdeCap = AB.mde(p1, st.alpha, st.power, nCap);
+      $("#ab-n", box).textContent = comma(n);
+      $("#ab-total", box).textContent = comma(2 * n);
+      $("#ab-dur", box).textContent = comma(days) + (days === 1 ? " day" : " days");
+      $("#ab-cap", box).textContent = isFinite(mdeCap) ? "+" + fmt(mdeCap * 100, 1) + "%" : "out of reach";
+      $("#ab-read", box).innerHTML = days <= st.days
+        ? "Fits: " + comma(days) + " days at " + comma(st.daily) + " visitors a day, inside your " + comma(st.days) + "-day window."
+        : "Doesn't fit: this needs " + comma(days) + " days. In " + comma(st.days) + " days the smallest lift you can reliably detect is " + (isFinite(mdeCap) ? "<b>+" + fmt(mdeCap * 100, 1) + "%</b>" : "out of reach") + ", so either test a bolder change or run longer.";
+      AB.draw(p1, rel, st.alpha, st.power, n, nCap);
+    }
+    draw();
+    redraws.push(draw);
+  };
+
+  AB.draw = function (p1, rel, alpha, power, n, nCap) {
+    var svg = $("#ab-plot"); clear(svg);
+    var W = widthOf(svg), narrow = W < 520, H = narrow ? 220 : 250, m = { l: 44, r: 16, t: 12, b: 30 };
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    var xmax = Math.max(rel * 2, 0.02);
+    var x = function (v) { return m.l + v / xmax * (W - m.l - m.r); }, y = function (v) { return m.t + (1 - v) * (H - m.t - m.b); };
+    var g = s("g", { "class": "ax" }, svg);
+    [0, 0.25, 0.5, 0.75, 1].forEach(function (v) {
+      s("line", { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), "class": v === 0 ? "base" : "grid" }, g);
+      s("text", { x: m.l - 8, y: y(v) + 4, "text-anchor": "end" }, g).textContent = v * 100 + "%";
+    });
+    niceTicks(0, xmax, narrow ? 4 : 6).forEach(function (v) {
+      s("text", { x: x(v), y: H - 10, "text-anchor": "middle" }, g).textContent = "+" + +(v * 100).toFixed(1) + "%";
+    });
+    s("line", { x1: m.l, x2: W - m.r, y1: y(power), y2: y(power), "class": "mark" }, svg);
+    function path(nn) {
+      var d = "";
+      for (var i = 0; i <= 120; i++) { var v = xmax * i / 120; d += (i ? "L" : "M") + x(v).toFixed(1) + " " + y(AB.power(p1, v, alpha, nn)).toFixed(1); }
+      return d;
+    }
+    var pC = path(nCap), pN = path(n);
+    s("path", { d: pC, "class": "ln s2" }, svg);
+    s("path", { d: pN, "class": "ln s1" }, svg);
+    s("circle", { cx: x(rel), cy: y(AB.power(p1, rel, alpha, n)), r: 4.5, "class": "dot s1" }, svg);
+    s("text", { x: m.l + 6, y: y(power) - 6, "class": "dl muted" }, svg).textContent = "target power " + pct(power, 0);
+    var cross = s("line", { y1: m.t, y2: H - m.b, "class": "cross", visibility: "hidden" }, svg);
+    var hit = s("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent" }, svg);
+    hit.addEventListener("pointermove", function (e) {
+      var b = svg.getBoundingClientRect(), v = Math.min(1, Math.max(0, ((e.clientX - b.left) / b.width * W - m.l) / (W - m.l - m.r))) * xmax;
+      cross.setAttribute("x1", x(v)); cross.setAttribute("x2", x(v)); cross.setAttribute("visibility", "visible");
+      showTip("<b>True lift +" + fmt(v * 100, 1) + "%</b><span class='k s1'></span>Power " + pct(AB.power(p1, v, alpha, n), 0) + " at " + comma(n) + " per arm<br><span class='k s2'></span>Power " + pct(AB.power(p1, v, alpha, nCap), 0) + " at " + comma(nCap) + " per arm", e.clientX, e.clientY);
+    });
+    hit.addEventListener("pointerleave", function () { cross.setAttribute("visibility", "hidden"); hideTip(); });
+  };
+
+  /* ---------- boot ---------- */
+  CR.init(); Q.init(); AB.init();
+  fetch(BASE + "/assets/data/usdcad.json")
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(FX.init)
+    .catch(function () { $("#fx-note").textContent = "The price series didn't load. Refresh to try again."; });
+  window.LabTest = { FX: FX, AB: AB, Q: Q, CR: CR };
+})();
