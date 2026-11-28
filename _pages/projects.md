@@ -153,6 +153,9 @@ author_profile: true
        class="html-btn" target="_blank">
       <i class="fa-solid fa-file-pdf"></i> View Report
     </a>
+    <a href="{{ site.baseurl }}/lab/#fx" class="html-btn">
+      <i class="fa-solid fa-sliders"></i> Run the backtest
+    </a>
   </div>
 
 </div>
@@ -530,12 +533,15 @@ author_profile: true
        class="html-btn" target="_blank">
       <i class="fa-solid fa-file-pdf"></i> View Report
     </a>
+    <a href="{{ site.baseurl }}/lab/#crime" class="html-btn">
+      <i class="fa-solid fa-sliders"></i> Explore the coefficients
+    </a>
   </div>
 
 </div>
 
 <!-- Project 3: Ikebana Portfolio Site -->
-<div class="project-card" data-tags="other" data-details-id="project3">
+<div class="project-card" id="card-project3" data-tags="other" data-details-id="project3">
   <img src="{{ site.baseurl }}/images/project3.jpg" alt="Ikebana Site Image" class="project-image">
   <div class="project-content">
     <div class="project-kicker"><i class="fa-solid fa-palette"></i> 07 · WEB &amp; DESIGN</div>

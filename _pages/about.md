@@ -81,7 +81,7 @@ author_profile: true
   </div>
 </div>
 
-<div class="entry">
+<div class="entry" id="exp-tarte">
   <div class="entry-title">Compliance Intern, Risk Analytics</div>
   <div class="entry-details">Tarte Cosmetics | October 2025 – May 2026 | New York, NY</div>
   <p class="entry-summary">Built a risk-prioritization workflow across 7 systems — cut low-yield review volume ~25%, repeat issues ~22%.</p>
@@ -93,10 +93,11 @@ author_profile: true
     <p>
       Separately, traced <span class="about-text">12 recurring workflow breakdowns</span> behind ~40% of processing delays back to their root cause, then built <span class="about-text">Power BI monitoring views</span> that brought repeat issues down <span class="about-text">~22%</span>.
     </p>
+    <p class="entry-lab"><a href="{{ site.baseurl }}/lab/#queue"><i class="fa-solid fa-sliders"></i> Try the queue-cutoff trade-off on simulated cases</a></p>
   </div>
 </div>
 
-  <div class="entry">
+  <div class="entry" id="exp-donglai">
   <div class="entry-title">Data Scientist Intern</div>
   <div class="entry-details">Donglai Natural BioTech Co. Ltd. | June 2024 – September 2024 | Champaign, IL (Remote)</div>
   <p class="entry-summary">Segmented 10K+ customers and modeled pricing/marketing scenarios for a ~10% lift in incremental contribution.</p>
@@ -108,6 +109,7 @@ author_profile: true
     <p>
       Also ran <span class="about-text">3 price/promotion A/B tests</span> (power/MDE-sized, guardrail metrics) that landed a mid-single-digit conversion lift, and automated invoice review with a <span class="about-text">LangChain extraction pipeline</span>, cutting daily manual review time <span class="about-text">~30%</span>.
     </p>
+    <p class="entry-lab"><a href="{{ site.baseurl }}/lab/#ab"><i class="fa-solid fa-sliders"></i> Size a test with the same method</a></p>
   </div>
 </div>
 
