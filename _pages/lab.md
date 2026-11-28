@@ -198,7 +198,7 @@ body { --s1: #6d4195; --s2: #d0782a; --ref: #a59bb0; }
   <header>
     <span class="src">Published tables · 913,732 incidents</span>
     <h2 id="cr-h">SF crime: which effects survive the right model?</h2>
-    <p class="from">From <a href="{{ site.baseurl }}/projects/#card-project3">Socioeconomic Factors of Crime in San Francisco</a>. Every coefficient and standard error is from Tables 2 to 5 of the paper. Intervals are coefficient ± 1.96 SE.</p>
+    <p class="from">From <a href="{{ site.baseurl }}/projects/#card-project2">Socioeconomic Factors of Crime in San Francisco</a>. Every coefficient and standard error is from Tables 2 to 5 of the paper. Intervals are coefficient ± 1.96 SE.</p>
   </header>
 
   <div class="bar">
