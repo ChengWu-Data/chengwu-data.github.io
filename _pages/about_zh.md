@@ -89,7 +89,7 @@ lang: "zh"
     </div>
   </div>
 
-  <div class="entry">
+  <div class="entry" id="exp-tarte">
     <div class="entry-title">合规实习生，风险分析</div>
     <div class="entry-details">Tarte Cosmetics | 2025 年 10 月 – 2026 年 5 月 | 纽约</div>
     <p class="entry-summary">搭建跨 7 个系统的风险优先级排序流程——低价值审核量降低约 25%，重复问题减少约 22%。</p>
@@ -105,10 +105,11 @@ lang: "zh"
         它们造成了约 40% 的处理延误；据此搭建的 <span class="about-text">Power BI 监控看板</span>
         让重复问题下降了 <span class="about-text">约 22%</span>。
       </p>
+      <p class="entry-lab"><a href="{{ site.baseurl }}/zh/lab/#queue"><i class="fa-solid fa-sliders"></i> 用模拟数据试试审核队列怎么截断</a></p>
     </div>
   </div>
 
-  <div class="entry">
+  <div class="entry" id="exp-donglai">
     <div class="entry-title">数据科学实习生</div>
     <div class="entry-details">东来生物科技 | 2024 年 6 月 – 2024 年 9 月 | 香槟市（远程）</div>
     <p class="entry-summary">为 1 万+ 客户做购买分群与营销组合建模，价格/促销 A/B 测试带来中个位数转化率提升。</p>
@@ -124,6 +125,7 @@ lang: "zh"
         拿到了中个位数的转化率提升；用 <span class="about-text">LangChain 抽取管道</span> 自动化发票审核，
         每日人工审核时间减少 <span class="about-text">约 30%</span>。
       </p>
+      <p class="entry-lab"><a href="{{ site.baseurl }}/zh/lab/#ab"><i class="fa-solid fa-sliders"></i> 用同样的方法算一次测试样本量</a></p>
     </div>
   </div>
 
