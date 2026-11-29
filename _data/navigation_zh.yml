@@ -5,5 +5,7 @@ main:
     url: "/zh/about/"
   - title: "研究项目"
     url: "/zh/projects/"
+  - title: "实验室"
+    url: "/zh/lab/"
   - title: "简历"
     url: "/zh/cv/"

@@ -100,7 +100,10 @@ author_profile: true
       <div class="metric-chart-caption">Sharpe ratio, dual-ES crossover strategy</div>
     </div>
 
-    <button class="details-btn" onclick="toggleDetails('project_fx')">View Details</button>
+    <div class="card-actions">
+      <button class="details-btn" onclick="toggleDetails('project_fx')">View Details</button>
+      <a class="card-lab-link" href="{{ site.baseurl }}/lab/#fx"><i class="fa-solid fa-sliders"></i> Try it live</a>
+    </div>
   </div>
 </div>
 
@@ -450,7 +453,7 @@ author_profile: true
 </div>
 
 <!-- Project 2 -->
-<div class="project-card" data-tags="causal" data-details-id="project2">
+<div class="project-card" id="card-project2" data-tags="causal" data-details-id="project2">
   <img src="{{ site.baseurl }}/images/project2.jpg" alt="Project Image" class="project-image">
   <div class="project-content">
     <div class="project-kicker"><i class="fa-solid fa-scale-balanced"></i> 06 · CAUSAL INFERENCE</div>
@@ -464,7 +467,10 @@ author_profile: true
       <span class="stat-chip">913K+ incident records</span>
       <span class="stat-chip">Tract × year panel</span>
     </div>
-    <button class="details-btn" onclick="toggleDetails('project2')">View Details</button>
+    <div class="card-actions">
+      <button class="details-btn" onclick="toggleDetails('project2')">View Details</button>
+      <a class="card-lab-link" href="{{ site.baseurl }}/lab/#crime"><i class="fa-solid fa-sliders"></i> Try it live</a>
+    </div>
   </div>
 </div>
 
@@ -541,7 +547,7 @@ author_profile: true
 </div>
 
 <!-- Project 3: Ikebana Portfolio Site -->
-<div class="project-card" id="card-project3" data-tags="other" data-details-id="project3">
+<div class="project-card" data-tags="other" data-details-id="project3">
   <img src="{{ site.baseurl }}/images/project3.jpg" alt="Ikebana Site Image" class="project-image">
   <div class="project-content">
     <div class="project-kicker"><i class="fa-solid fa-palette"></i> 07 · WEB &amp; DESIGN</div>

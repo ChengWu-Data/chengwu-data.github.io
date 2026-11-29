@@ -84,7 +84,10 @@ lang: "zh"
       <div class="metric-chart-caption">夏普比率，双 ES 交叉策略</div>
     </div>
 
-    <button class="details-btn" onclick="toggleDetails('project_fx')">查看详情</button>
+    <div class="card-actions">
+      <button class="details-btn" onclick="toggleDetails('project_fx')">查看详情</button>
+      <a class="card-lab-link" href="{{ site.baseurl }}/zh/lab/#fx"><i class="fa-solid fa-sliders"></i> 在线试试</a>
+    </div>
   </div>
 </div>
 
@@ -425,7 +428,7 @@ lang: "zh"
 </div>
 
 <!-- Project 2 -->
-<div class="project-card" data-tags="causal" data-details-id="project2">
+<div class="project-card" id="card-project2" data-tags="causal" data-details-id="project2">
   <img src="{{ site.baseurl }}/images/project2.jpg" alt="Project Image" class="project-image">
   <div class="project-content">
     <div class="project-kicker"><i class="fa-solid fa-scale-balanced"></i> 06 · 因果推断</div>
@@ -440,7 +443,10 @@ lang: "zh"
       <span class="stat-chip">91.3 万+ 案件记录</span>
       <span class="stat-chip">社区 × 年度面板</span>
     </div>
-    <button class="details-btn" onclick="toggleDetails('project2')">查看详情</button>
+    <div class="card-actions">
+      <button class="details-btn" onclick="toggleDetails('project2')">查看详情</button>
+      <a class="card-lab-link" href="{{ site.baseurl }}/zh/lab/#crime"><i class="fa-solid fa-sliders"></i> 在线试试</a>
+    </div>
   </div>
 </div>
 
