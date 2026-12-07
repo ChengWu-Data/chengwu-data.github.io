@@ -2,7 +2,7 @@
 layout: default
 permalink: /lab/
 title: "Decision Lab"
-excerpt: "Five small instruments built from decisions in my projects: renewal-review economics on a synthetic subscription book, a backtest on the real USD/CAD series, the SF crime paper's published coefficients, a review-queue cutoff, and an A/B test planner."
+excerpt: "Six small instruments built from decisions in my projects: renewal-review economics on a synthetic subscription book, an alerting backtest for a fintech onboarding funnel, a backtest on the real USD/CAD series, the SF crime paper's published coefficients, a review-queue cutoff, and an A/B test planner."
 author_profile: true
 ---
 
@@ -13,11 +13,12 @@ author_profile: true
 <div class="cw-hero">
   <span class="cw-eyebrow">DECISION LAB</span>
   <h1>Change the assumptions behind my <em>work</em></h1>
-  <p class="cw-sub">Each project below came down to one decision: how many accounts are worth a person's time, which parameters to trust, which model's error bars to believe, where to cut a review queue, how long to run a test. These five tools let you make that call yourself. Each one says where its numbers come from: a project's own synthetic data, real market data, a paper's published tables, a simulation or a formula. Where the original data belongs to a company I worked for, I used generated data instead.</p>
+  <p class="cw-sub">Each project below came down to one decision: how many accounts are worth a person's time, which alarm would have caught a problem, which parameters to trust, which model's error bars to believe, where to cut a review queue, how long to run a test. These six tools let you make that call yourself. Each one says where its numbers come from: a project's own synthetic data, real market data, a paper's published tables, a simulation or a formula. Where the original data belongs to a company I worked for, I used generated data instead.</p>
 </div>
 
 <ol class="lab-index">
   <li><a href="#renewal"><span class="src">Project data · synthetic</span><b>Which renewals are worth reviewing</b><span class="q">How many accounts should a person check, and in what order?</span></a></li>
+  <li><a href="#onboard"><span class="src">Project data · synthetic</span><b>Tune a monitoring alarm</b><span class="q">Which alarm would have caught five incidents, and how fast?</span></a></li>
   <li><a href="#fx"><span class="src">Real data</span><b>USD/CAD crossover backtest</b><span class="q">Which settings hold up, and do they survive trading costs?</span></a></li>
   <li><a href="#crime"><span class="src">Published tables</span><b>SF crime: which effects survive</b><span class="q">What happens to the findings when the count model is right?</span></a></li>
   <li><a href="#queue"><span class="src sim">Simulated</span><b>Where to cut a review queue</b><span class="q">How much review can you drop without losing a material case?</span></a></li>
@@ -62,6 +63,37 @@ author_profile: true
 
   <div class="takeaway"><p><b>What changed my mind:</b> the priority score I built is good at finding accounts that need a look, because it leaves account size out on purpose. Once review time costs money, size matters, so the score became the filter and a value-weighted order became the queue. Try raising review time to 6 hours, or the horizon to 1 year.</p></div>
   <p class="note">Each account's value is the chance its contract allows the change × its no-uplift ARR × (increase − extra churn × (increase + margin)) × horizon, minus the review cost. All 231 accounts and their signals come from the project's synthetic billing export; none of it is a real company's data, and every economic input is an assumption.</p>
+</section>
+
+<!-- ============ 0b. Fintech onboarding ============ -->
+<section class="lab-card" id="onboard" aria-labelledby="mo-h">
+  <header>
+    <span class="src">Project data · 91 days, 141,300 synthetic attempts</span>
+    <h2 id="mo-h">Tune the alarm: would you have caught it?</h2>
+    <p class="from">From <a href="{{ site.baseurl }}/projects/#card-project_onboarding">Fintech Onboarding</a>. A wallet's identity-verification pass rate fell from 84.6% to 78.2% because of five different problems. A single alert on the overall pass rate was red on 38 of the last 42 days and never said what was wrong. Below are the same 91 days scored three ways, using the project's own daily scores. Move the alarm lines and see which incidents each alarm catches, how fast, and how often it fires on normal days.</p>
+  </header>
+
+  <div class="bar">
+    <div class="tg" id="mo-view" role="group" aria-label="Rows to show"><button type="button" data-v="Blended">Overall</button><button type="button" data-v="Segment">Market × platform</button><button type="button" data-v="Signal" class="is-on">Failure reason</button></div>
+    <button type="button" class="preset" id="mo-reset">Project thresholds</button>
+  </div>
+
+  <div class="ctl">
+    <div><label for="mo-tp">Pass-rate alarm line <output id="mo-tp-v">3.0</output></label><input id="mo-tp" type="range" min="1.5" max="6" step="0.5" value="3"><span class="hint">Fires when a pass rate falls this many standard deviations below its normal level (overall and per market × platform).</span></div>
+    <div><label for="mo-ts">Failure-reason alarm line <output id="mo-ts-v">4.0</output></label><input id="mo-ts" type="range" min="2" max="8" step="0.5" value="4"><span class="hint">Fires when one reason's share of failures rises this far above normal.</span></div>
+  </div>
+
+  <p class="read" id="mo-read" aria-live="polite"></p>
+
+  <h3>Days until each alarm first fires</h3>
+  <div class="mo-tablewrap"><table class="mo-table" id="mo-table"></table></div>
+
+  <h3>Daily score for each row</h3>
+  <div class="legend"><svg width="14" height="10" aria-hidden="true" style="vertical-align:middle;margin-right:.4rem"><rect class="hm-p1" width="14" height="10" rx="2"/></svg><span>Below the alarm line (darker = closer)</span><svg width="14" height="10" aria-hidden="true" style="vertical-align:middle;margin-right:.4rem"><rect class="hm-n4" width="14" height="10" rx="2"/></svg><span>Alarm fires</span><span class="m">Numbered markers are when each incident started</span></div>
+  <div class="mo-wrap"><svg class="chart" id="mo-plot" role="img" aria-label="Daily pass rate and daily alarm scores, with incident start dates"></svg></div>
+
+  <div class="takeaway"><p><b>What the backtest showed:</b> the biggest problem, Market B's new ID card, took 20 days to move the overall number. An alarm on the share of "unsupported document" failures caught it on day 9 and pointed straight at the cause. Try lowering the failure-reason line to 3 and watch the false alerts climb.</p></div>
+  <p class="note">Each score is a binomial z-score for that day against the first six weeks, divided by how much the score varied on those normal days, so a line of 3 fires about as rarely as a z-score of 3 should. Thresholds are illustrative. All data is generated for the case study; the company, markets and vendor are invented.</p>
 </section>
 
 <!-- ============ 1. FX ============ -->

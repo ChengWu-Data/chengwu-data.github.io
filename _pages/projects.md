@@ -11,9 +11,9 @@ author_profile: true
   <h1>Projects that turn data into <em>decisions</em></h1>
   <p class="cw-sub">Quantitative research and applied ML across markets, finance, and social impact — the same focus areas from my analyst work, built out here as full, reproducible projects with real results.</p>
   <div class="cw-stats">
-    <div class="cw-stat"><b>8</b><span>PROJECTS</span></div>
-    <div class="cw-stat"><b>6</b><span>DOMAINS</span></div>
-    <div class="cw-stat"><b>7</b><span>GITHUB REPOS</span></div>
+    <div class="cw-stat"><b>9</b><span>PROJECTS</span></div>
+    <div class="cw-stat"><b>7</b><span>DOMAINS</span></div>
+    <div class="cw-stat"><b>8</b><span>GITHUB REPOS</span></div>
   </div>
 </div>
 
@@ -28,6 +28,7 @@ author_profile: true
     <button type="button" class="cw-chip is-active" data-tag="all">All</button>
     <button type="button" class="cw-chip" data-tag="product">Product &amp; Tools</button>
     <button type="button" class="cw-chip" data-tag="revenue">Revenue &amp; Pricing</button>
+    <button type="button" class="cw-chip" data-tag="risk">Risk &amp; Operations</button>
     <button type="button" class="cw-chip" data-tag="quant">Quant &amp; Finance</button>
     <button type="button" class="cw-chip" data-tag="ml">Machine Learning</button>
     <button type="button" class="cw-chip" data-tag="causal">Causal Inference</button>
@@ -177,12 +178,126 @@ author_profile: true
 
 </div>
 
+<!-- Project: Fintech Onboarding -->
+<div class="project-card tex2jax_ignore" id="card-project_onboarding" data-tags="risk" data-details-id="project_onboarding">
+  <img src="{{ site.baseurl }}/images/fintech-onboarding/cover.jpg" alt="Fintech Onboarding cover image" class="project-image">
+
+  <div class="project-content">
+    <div class="project-kicker"><i class="fa-solid fa-shield-halved"></i> 03 · RISK &amp; OPERATIONS</div>
+    <div class="project-title">Fintech Onboarding: why identity-verification approvals fell, and what to fix first</div>
+    <p class="project-description">
+      A digital wallet's verification pass rate fell from 84.6% to 78.2% in six weeks while volume grew 23%. I split the 6.4-point drop
+      into its causes with a shift-share decomposition and bootstrap intervals, separated the rejections that cost good customers from the
+      ones that stop fraud, priced each fix with a Monte Carlo, tested the cheapest fix with an A/B test sized in advance (+13.5 pp approvals),
+      and backtested alerts that would have caught each problem days earlier. Built on 141,300 synthetic verification attempts, with every
+      SQL query tested against the Python result. It shows my work in <strong>root-cause analysis, risk vs growth trade-offs, experiment design,
+      unit economics and monitoring</strong>.
+    </p>
+
+    <div class="metric-chart">
+      <div class="metric-chart-row">
+        <span class="metric-chart-label">New ID</span>
+        <div class="metric-chart-track"><div class="metric-chart-bar metric-chart-bar--accent" style="width:100%"></div></div>
+        <span class="metric-chart-value">−3.8</span>
+      </div>
+      <div class="metric-chart-row">
+        <span class="metric-chart-label">Android</span>
+        <div class="metric-chart-track"><div class="metric-chart-bar" style="width:27.4%"></div></div>
+        <span class="metric-chart-value">−1.0</span>
+      </div>
+      <div class="metric-chart-row">
+        <span class="metric-chart-label">Tampering</span>
+        <div class="metric-chart-track"><div class="metric-chart-bar" style="width:18.4%"></div></div>
+        <span class="metric-chart-value">−0.7</span>
+      </div>
+      <div class="metric-chart-row">
+        <span class="metric-chart-label">Timeouts</span>
+        <div class="metric-chart-track"><div class="metric-chart-bar" style="width:13.7%"></div></div>
+        <span class="metric-chart-value">−0.5</span>
+      </div>
+      <div class="metric-chart-caption">Largest causes of the 6.4-point drop in pass rate, in points</div>
+    </div>
+
+    <div class="card-actions">
+      <button class="details-btn" onclick="toggleDetails('project_onboarding')">View Details</button>
+      <a class="card-lab-link" href="{{ site.baseurl }}/lab/#onboard"><i class="fa-solid fa-sliders"></i> Try it live</a>
+    </div>
+  </div>
+</div>
+
+<!-- Hidden Details for Fintech Onboarding -->
+<div id="project_onboarding" class="project-details tex2jax_ignore">
+
+  <div class="project-problem">
+    <strong>Problem:</strong> When the verification pass rate drops, the easy reaction is to loosen the checks. But one pass rate mixes very
+    different things: real customers the vendor can't verify, a broken app release, an outage, a slow review queue, a growing market that
+    converts lower, and fraud controls doing their job. Treating them as one number leads to the wrong fix, and an alert on that one number
+    fires every day without saying what broke.
+  </div>
+
+  <div class="project-summary" style="background:#faf7ff; padding:1.5rem; border-radius:8px; margin-bottom:1.5rem; border-left:4px solid #6d4195;">
+    <h2 style="color:#6d4195;">📌 Project Summary</h2>
+
+    <p><strong>Objective:</strong> Tell leadership what caused the decline, which fixes are worth funding, and how to catch the next problem sooner.</p>
+
+    <p><strong>How I built it:</strong></p>
+    <ul>
+      <li>Defined the KPI (approved ÷ submitted attempts) and compared weeks 1–6 with weeks 8–13, leaving a buffer week between them</li>
+      <li>Gave every failed attempt one primary failure signal, the first failing step in flow order, so no failure is counted twice</li>
+      <li>Shift-share decomposition into market mix and per-signal rate effects that add up exactly to the −6.39 pp change, with a day-block bootstrap (2,000 resamples) for 95% intervals</li>
+      <li>Drilled into each signal along the cut that separates causes: document type, app version × platform, device reuse × channel, hour of day, review wait</li>
+      <li>Judged the risk rejections by 90-day fraud losses among approved customers: $733 per approval from the device cluster against $2.29 overall</li>
+      <li>Valued each fix (net value and break-even contribution) with a Monte Carlo over the business assumptions</li>
+      <li>Designed and read out an A/B test for the cheapest fix: sized in advance (450 per arm to detect +5 pp at 80% power), sample-ratio check, guardrail metrics</li>
+      <li>Backtested three alert rules; rebuilt the core metrics in SQL (DuckDB) and tested them equal to Python, 25 automated tests in CI</li>
+    </ul>
+
+    <p><strong>Key Results:</strong></p>
+    <ul>
+      <li><strong>5.5 of the 6.4 points</strong> need a fix or a decision; the other 0.9 are a new market growing and a fraud control working (95% CI for the total: −7.7 to −5.3 pp)</li>
+      <li>Largest cause: Market B's new national ID isn't supported by the vendor (19% pass vs 83%), <strong>−3.8 pp</strong> and growing every week</li>
+      <li>Vendor support is worth about <strong>$1.3M a year</strong> (pays off in 100% of simulations); relaxing the tampering threshold would lose about $2.0M</li>
+      <li>A/B test of a "use your passport" message: approval within 7 days <strong>8.8% → 22.3%</strong> (+13.5 pp, 95% CI +9.8 to +17.3; n = 1,375)</li>
+      <li>Alerts per failure signal flag the new-ID gap 9 days after it appeared, against 20 for the overall alert; the review also surfaced 137 approvals made while sanctions screening was still pending</li>
+    </ul>
+
+    <p><strong>The decision that changed:</strong> the loudest problem internally was a one-day vendor outage, and it cost 0.5 points. The quiet one, a new
+    ID card the vendor didn't support, cost 3.8 and grew every week. Hiring more reviewers, the obvious fix for the backlog, paid off in only 9% of
+    simulations, so the recommendation was to triage the queue first.</p>
+
+    <p style="font-style:italic; color:#444;">All data is synthetic: the company, markets, vendor and dates are invented. The analysis never reads the generator's settings; the tests use its planted answer key to check that each problem is found on its own.</p>
+  </div>
+
+  <div class="photo-gallery" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+    <a href="{{ site.baseurl }}/images/fintech-onboarding/decline-bridge.jpg" target="_blank"><img src="{{ site.baseurl }}/images/fintech-onboarding/decline-bridge.jpg" alt="Chart: where the pass-rate decline came from, signal by signal" class="project-photo" loading="lazy"></a>
+    <a href="{{ site.baseurl }}/images/fintech-onboarding/market-b-new-id.jpg" target="_blank"><img src="{{ site.baseurl }}/images/fintech-onboarding/market-b-new-id.jpg" alt="Chart: the new ID format's growing share of Market B and its low pass rate" class="project-photo" loading="lazy"></a>
+    <a href="{{ site.baseurl }}/images/fintech-onboarding/experiment-result.jpg" target="_blank"><img src="{{ site.baseurl }}/images/fintech-onboarding/experiment-result.jpg" alt="Chart: A/B test result for the passport message" class="project-photo" loading="lazy"></a>
+    <a href="{{ site.baseurl }}/images/fintech-onboarding/value-by-initiative.jpg" target="_blank"><img src="{{ site.baseurl }}/images/fintech-onboarding/value-by-initiative.jpg" alt="Chart: net value and break-even for each option" class="project-photo" loading="lazy"></a>
+  </div>
+
+  <div class="button-row">
+    <a href="https://github.com/ChengWu-Data/fintech-onboarding-analytics" class="github-btn" target="_blank">
+      <i class="fa-brands fa-github"></i> GitHub
+    </a>
+    <a href="https://github.com/ChengWu-Data/fintech-onboarding-analytics/blob/main/report/onboarding_case_study.pdf" class="html-btn" target="_blank">
+      <i class="fa-solid fa-file-pdf"></i> PDF Report
+    </a>
+    <a href="https://github.com/ChengWu-Data/fintech-onboarding-analytics/blob/main/docs/decision_memo.md" class="html-btn" target="_blank">
+      <i class="fa-solid fa-file-lines"></i> Decision Memo
+    </a>
+    <a href="{{ site.baseurl }}/lab/#onboard" class="html-btn">
+      <i class="fa-solid fa-sliders"></i> Tune the alarm
+    </a>
+  </div>
+
+</div>
+
 <!-- Project 0: Exponential Smoothing FX Trend Strategy -->
 <div class="project-card" id="card-project_fx" data-tags="quant" data-details-id="project_fx">
   <img src="{{ site.baseurl }}/images/project_fx.jpg" alt="FX Project Image" class="project-image">
   
   <div class="project-content">
-    <div class="project-kicker"><i class="fa-solid fa-chart-line"></i> 03 · QUANT &amp; FINANCE</div>
+    <div class="project-kicker"><i class="fa-solid fa-chart-line"></i> 04 · QUANT &amp; FINANCE</div>
     <div class="project-title">FX Trend Strategy using Exponential Smoothing</div>
     <p class="project-description">
       A fully reproducible quantitative research project analyzing USD/CAD trend persistence using dual exponential smoothing filters. 
@@ -274,7 +389,7 @@ author_profile: true
   <img src="{{ site.baseurl }}/images/MultiDocRAG_cover.jpg" alt="MultiDocRAG Cover Image" class="project-image">
   
   <div class="project-content">
-    <div class="project-kicker"><i class="fa-solid fa-robot"></i> 04 · MACHINE LEARNING</div>
+    <div class="project-kicker"><i class="fa-solid fa-robot"></i> 05 · MACHINE LEARNING</div>
     <div class="project-title">MultiDocRAG</div>
     <p class="project-description">
       A full-stack retrieval-augmented generation (RAG) system designed to perform 
@@ -378,7 +493,7 @@ author_profile: true
   <img src="{{ site.baseurl }}/images/iris_recognition_cover.jpg" alt="Iris Recognition System Cover Image" class="project-image">
   
   <div class="project-content">
-    <div class="project-kicker"><i class="fa-solid fa-robot"></i> 05 · MACHINE LEARNING</div>
+    <div class="project-kicker"><i class="fa-solid fa-robot"></i> 06 · MACHINE LEARNING</div>
     <div class="project-title">Iris Recognition System</div>
     <p class="project-description">
       A full computer vision and pattern recognition pipeline for <strong>iris-based biometric identification</strong>, 
@@ -482,7 +597,7 @@ author_profile: true
   <img src="{{ site.baseurl }}/images/project1.jpg" alt="Housing Project Image" class="project-image">
   
   <div class="project-content">
-    <div class="project-kicker"><i class="fa-solid fa-robot"></i> 06 · MACHINE LEARNING</div>
+    <div class="project-kicker"><i class="fa-solid fa-robot"></i> 07 · MACHINE LEARNING</div>
     <div class="project-title">Housing Price Prediction: An Exploratory Analysis</div>
     <p class="project-description">
       Built a housing price prediction pipeline using exploratory data analysis, feature engineering, and regression/ML models including Ridge, LASSO, Random Forest, and Group LASSO. 
@@ -562,7 +677,7 @@ author_profile: true
 <div class="project-card" id="card-project2" data-tags="causal" data-details-id="project2">
   <img src="{{ site.baseurl }}/images/project2.jpg" alt="Project Image" class="project-image">
   <div class="project-content">
-    <div class="project-kicker"><i class="fa-solid fa-scale-balanced"></i> 07 · CAUSAL INFERENCE</div>
+    <div class="project-kicker"><i class="fa-solid fa-scale-balanced"></i> 08 · CAUSAL INFERENCE</div>
     <div class="project-title">Socioeconomic Drivers of Crime in San Francisco</div>
     <p class="project-description">
       Built a large-scale spatial econometrics pipeline linking 900k+ SF police incident records with ACS socioeconomic panel data. 
@@ -656,7 +771,7 @@ author_profile: true
 <div class="project-card" data-tags="other" data-details-id="project3">
   <img src="{{ site.baseurl }}/images/project3.jpg" alt="Ikebana Site Image" class="project-image">
   <div class="project-content">
-    <div class="project-kicker"><i class="fa-solid fa-palette"></i> 08 · WEB &amp; DESIGN</div>
+    <div class="project-kicker"><i class="fa-solid fa-palette"></i> 09 · WEB &amp; DESIGN</div>
     <div class="project-title">Ikebana Portfolio — Immersive Front-End Microsite</div>
     <p class="project-description">
       A handcrafted, single-page microsite that turns my Ikebana course portfolio into an immersive digital experience. 

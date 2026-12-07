@@ -2,7 +2,7 @@
 layout: default
 permalink: /zh/lab/
 title: "决策实验室"
-excerpt: "从我的项目里挑出五个关键决策做成可以动手调的小工具：订阅续约审核的经济账、真实 USD/CAD 数据上的回测、旧金山犯罪论文的系数、审核队列的截断点，以及 A/B 测试样本量。"
+excerpt: "从我的项目里挑出六个关键决策做成可以动手调的小工具：订阅续约审核的经济账、开户验证流程的报警回测、真实 USD/CAD 数据上的回测、旧金山犯罪论文的系数、审核队列的截断点，以及 A/B 测试样本量。"
 author_profile: true
 lang: "zh"
 ---
@@ -14,11 +14,12 @@ lang: "zh"
 <div class="cw-hero">
   <span class="cw-eyebrow">决策实验室</span>
   <h1>换一组假设，看我的结论还成不成立</h1>
-  <p class="cw-sub">下面每个项目最后都落在一个决定上：哪些账户值得人去看，信哪组参数，信哪个模型的误差区间，审核队列从哪里截断，测试要跑多久。这五个小工具让你自己来做这个决定。每个工具都标明了数字的来源：项目自己生成的合成数据、真实市场数据、论文公开的结果表、模拟数据或公式。原始数据属于我实习过的公司的，我都换成了生成的数据。</p>
+  <p class="cw-sub">下面每个项目最后都落在一个决定上：哪些账户值得人去看，哪种报警能及时发现问题，信哪组参数，信哪个模型的误差区间，审核队列从哪里截断，测试要跑多久。这六个小工具让你自己来做这个决定。每个工具都标明了数字的来源：项目自己生成的合成数据、真实市场数据、论文公开的结果表、模拟数据或公式。原始数据属于我实习过的公司的，我都换成了生成的数据。</p>
 </div>
 
 <ol class="lab-index">
   <li><a href="#renewal"><span class="src">项目数据 · 合成</span><b>哪些续约值得人工审核</b><span class="q">该审多少个账户，按什么顺序审？</span></a></li>
+  <li><a href="#onboard"><span class="src">项目数据 · 合成</span><b>调一调监控报警线</b><span class="q">哪种报警能及时抓到五个事件？</span></a></li>
   <li><a href="#fx"><span class="src">真实数据</span><b>USD/CAD 均线交叉回测</b><span class="q">哪组参数站得住？扣掉交易成本还站得住吗？</span></a></li>
   <li><a href="#crime"><span class="src">论文结果表</span><b>旧金山犯罪：哪些效应经得起检验</b><span class="q">换成合适的计数模型，结论还剩多少？</span></a></li>
   <li><a href="#queue"><span class="src sim">模拟数据</span><b>审核队列从哪里截断</b><span class="q">少审多少，才不会漏掉重大异常？</span></a></li>
@@ -63,6 +64,37 @@ lang: "zh"
 
   <div class="takeaway"><p><b>让我改主意的地方：</b>我做的优先级分数很擅长找出“需要看一眼”的账户，因为它刻意不看账户大小。可一旦审核时间要花钱，大小就很重要了。所以最后分数用来筛选，排队则按价值加权的顺序。试试把审核时间调到 6 小时，或者把年限调到 1 年。</p></div>
   <p class="note">每个账户的价值 = 合同允许调价的概率 × 未调价部分的 ARR × (涨幅 − 额外流失 × (涨幅 + 毛利率)) × 年限 − 审核成本。231 个账户和它们的信号都来自项目生成的合成账单数据，不是任何真实公司的数据；所有经济参数都是假设。</p>
+</section>
+
+<!-- ============ 0b. Fintech onboarding ============ -->
+<section class="lab-card" id="onboard" aria-labelledby="mo-h">
+  <header>
+    <span class="src">项目数据 · 91 天，141,300 次合成验证</span>
+    <h2 id="mo-h">调一调报警线：你能及时发现吗？</h2>
+    <p class="from">来自项目 <a href="{{ site.baseurl }}/zh/projects/#card-project_onboarding">Fintech Onboarding</a>。一个电子钱包的身份验证通过率从 84.6% 掉到 78.2%，背后是五个不同的问题。盯整体通过率的那一个报警，最近 42 天里有 38 天亮红灯，却从没说清哪里坏了。下面是同样 91 天的数据，用项目里算好的每日分数从三个角度打分。拖动报警线，看每种报警能抓到哪些事件、多快抓到，以及在正常日子里误报多少次。</p>
+  </header>
+
+  <div class="bar">
+    <div class="tg" id="mo-view" role="group" aria-label="显示哪些行"><button type="button" data-v="Blended">整体</button><button type="button" data-v="Segment">市场 × 平台</button><button type="button" data-v="Signal" class="is-on">失败原因</button></div>
+    <button type="button" class="preset" id="mo-reset">项目阈值</button>
+  </div>
+
+  <div class="ctl">
+    <div><label for="mo-tp">通过率报警线 <output id="mo-tp-v">3.0</output></label><input id="mo-tp" type="range" min="1.5" max="6" step="0.5" value="3"><span class="hint">通过率比正常水平低这么多个标准差时报警（整体和各市场 × 平台）。</span></div>
+    <div><label for="mo-ts">失败原因报警线 <output id="mo-ts-v">4.0</output></label><input id="mo-ts" type="range" min="2" max="8" step="0.5" value="4"><span class="hint">某个失败原因的占比比正常高出这么多时报警。</span></div>
+  </div>
+
+  <p class="read" id="mo-read" aria-live="polite"></p>
+
+  <h3>每种报警第一次响起要等几天</h3>
+  <div class="mo-tablewrap"><table class="mo-table" id="mo-table"></table></div>
+
+  <h3>每一行的每日分数</h3>
+  <div class="legend"><svg width="14" height="10" aria-hidden="true" style="vertical-align:middle;margin-right:.4rem"><rect class="hm-p1" width="14" height="10" rx="2"/></svg><span>低于报警线（越深越接近）</span><svg width="14" height="10" aria-hidden="true" style="vertical-align:middle;margin-right:.4rem"><rect class="hm-n4" width="14" height="10" rx="2"/></svg><span>报警</span><span class="m">带数字的标记是每个事件开始的日子</span></div>
+  <div class="mo-wrap"><svg class="chart" id="mo-plot" role="img" aria-label="每日通过率和每日报警分数，以及事件开始日期"></svg></div>
+
+  <div class="takeaway"><p><b>回测说明了什么：</b>最大的问题是 B 市场的新版身份证，它过了 20 天才把整体数字拉下来。盯“证件不支持”这一失败原因占比的报警第 9 天就抓到了，而且直接指向原因。试试把失败原因报警线降到 3，看误报怎么往上涨。</p></div>
+  <p class="note">每个分数是当天相对前六周的二项 z 分数，再除以它在正常日子里的波动幅度，所以报警线设 3，误报频率大约就和 z = 3 应有的一样低。阈值只是示意。所有数据都为这个案例生成，公司、市场和供应商都是虚构的。</p>
 </section>
 
 <!-- ============ 1. FX ============ -->
