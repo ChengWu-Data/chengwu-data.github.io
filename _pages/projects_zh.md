@@ -12,9 +12,9 @@ lang: "zh"
   <h1>把复杂数据<em>变成清楚的决策</em></h1>
   <p class="cw-sub">量化研究与应用机器学习项目，横跨市场、金融与社会影响领域——和我在分析师工作中关注的方向一致，这里是它们完整、可复现的项目版本。</p>
   <div class="cw-stats">
-    <div class="cw-stat"><b>8</b><span>项目</span></div>
-    <div class="cw-stat"><b>6</b><span>领域</span></div>
-    <div class="cw-stat"><b>7</b><span>GITHUB 仓库</span></div>
+    <div class="cw-stat"><b>9</b><span>项目</span></div>
+    <div class="cw-stat"><b>7</b><span>领域</span></div>
+    <div class="cw-stat"><b>8</b><span>GITHUB 仓库</span></div>
   </div>
 </div>
 
@@ -29,6 +29,7 @@ lang: "zh"
     <button type="button" class="cw-chip is-active" data-tag="all">全部</button>
     <button type="button" class="cw-chip" data-tag="product">产品 / 工具</button>
     <button type="button" class="cw-chip" data-tag="revenue">营收 / 定价</button>
+    <button type="button" class="cw-chip" data-tag="risk">风控 / 运营</button>
     <button type="button" class="cw-chip" data-tag="quant">量化 / 金融</button>
     <button type="button" class="cw-chip" data-tag="ml">机器学习</button>
     <button type="button" class="cw-chip" data-tag="causal">因果推断</button>
@@ -159,12 +160,122 @@ lang: "zh"
 
 </div>
 
+<!-- Project: Fintech Onboarding -->
+<div class="project-card tex2jax_ignore" id="card-project_onboarding" data-tags="risk" data-details-id="project_onboarding">
+  <img src="{{ site.baseurl }}/images/fintech-onboarding/cover.jpg" alt="Fintech Onboarding 封面图" class="project-image">
+
+  <div class="project-content">
+    <div class="project-kicker"><i class="fa-solid fa-shield-halved"></i> 03 · 风控 / 运营</div>
+    <div class="project-title">Fintech Onboarding：开户身份验证通过率为什么下降，先修什么</div>
+    <p class="project-description">
+      一个电子钱包的身份验证通过率六周内从 84.6% 掉到 78.2%，同期申请量涨了 23%。我用 shift-share 分解加 bootstrap 区间把这 6.4 个点拆到各个原因上，
+      分清哪些拒绝是在丢好客户、哪些是在拦欺诈；用 Monte Carlo 给每个修复方案算账；对最便宜的方案做了事先定好样本量的 A/B 测试（通过率 +13.5 个点）；
+      还回测了能提前好几天发现问题的报警规则。数据是 141,300 次合成的验证记录，每条 SQL 都有测试保证和 Python 结果一致。
+      这个项目体现我在<strong>根因分析、风控与增长的取舍、实验设计、单位经济和监控</strong>上的能力。
+    </p>
+
+    <div class="metric-chart">
+      <div class="metric-chart-row">
+        <span class="metric-chart-label">新证件</span>
+        <div class="metric-chart-track"><div class="metric-chart-bar metric-chart-bar--accent" style="width:100%"></div></div>
+        <span class="metric-chart-value">−3.8</span>
+      </div>
+      <div class="metric-chart-row">
+        <span class="metric-chart-label">安卓版本</span>
+        <div class="metric-chart-track"><div class="metric-chart-bar" style="width:27.4%"></div></div>
+        <span class="metric-chart-value">−1.0</span>
+      </div>
+      <div class="metric-chart-row">
+        <span class="metric-chart-label">证件篡改</span>
+        <div class="metric-chart-track"><div class="metric-chart-bar" style="width:18.4%"></div></div>
+        <span class="metric-chart-value">−0.7</span>
+      </div>
+      <div class="metric-chart-row">
+        <span class="metric-chart-label">供应商超时</span>
+        <div class="metric-chart-track"><div class="metric-chart-bar" style="width:13.7%"></div></div>
+        <span class="metric-chart-value">−0.5</span>
+      </div>
+      <div class="metric-chart-caption">通过率下降 6.4 个点里最大的几个原因（单位：百分点）</div>
+    </div>
+
+    <div class="card-actions">
+      <button class="details-btn" onclick="toggleDetails('project_onboarding')">查看详情</button>
+      <a class="card-lab-link" href="{{ site.baseurl }}/zh/lab/#onboard"><i class="fa-solid fa-sliders"></i> 在线试试</a>
+    </div>
+  </div>
+</div>
+
+<!-- Hidden Details for Fintech Onboarding -->
+<div id="project_onboarding" class="project-details tex2jax_ignore">
+
+  <div class="project-problem">
+    <strong>问题：</strong>验证通过率一掉，最容易的反应是把审核放松。但一个通过率里混着完全不同的事：供应商认不出的真实客户、一次坏掉的 App 发版、一次系统故障、
+    排太久的人工审核队列、一个转化本来就低但在快速增长的新市场，还有正在正常拦截欺诈的风控规则。把它们当成一个数来处理，会修错地方；
+    盯着这一个数的报警会天天响，却说不出到底哪里坏了。
+  </div>
+
+  <div class="project-summary" style="background:#faf7ff; padding:1.5rem; border-radius:8px; margin-bottom:1.5rem; border-left:4px solid #6d4195;">
+    <h2 style="color:#6d4195;">📌 项目概览</h2>
+
+    <p><strong>目标：</strong>告诉管理层下降是什么造成的、哪些修复值得投入，以及下次怎么更早发现问题。</p>
+
+    <p><strong>怎么做的：</strong></p>
+    <ul>
+      <li>定义 KPI（通过数 ÷ 提交证件的验证次数），对比第 1–6 周和第 8–13 周，中间留一周缓冲</li>
+      <li>给每次失败只分配一个主要失败信号，即流程里第一个没通过的步骤，避免重复计算</li>
+      <li>做 shift-share 分解，拆成市场结构效应和各信号的比率效应，加总正好等于 −6.39 个点；用按天分块的 bootstrap（2,000 次重抽样）给出 95% 区间</li>
+      <li>对每个信号按最能区分原因的维度下钻：证件类型、App 版本 × 平台、设备复用 × 渠道、小时、审核等待时长</li>
+      <li>用已通过客户 90 天内的欺诈损失判断风控拒绝对不对：设备团伙里每通过一人损失 $733，整体只有 $2.29</li>
+      <li>为每个修复方案算净值和盈亏平衡贡献，并对业务假设做 Monte Carlo</li>
+      <li>为最便宜的方案设计并解读 A/B 测试：事先定样本量（每组 450 人，80% power 检测 +5 个点）、样本比例检查、护栏指标</li>
+      <li>回测三种报警规则；用 SQL（DuckDB）重写核心指标并测试与 Python 一致，CI 里共 25 个自动化测试</li>
+    </ul>
+
+    <p><strong>主要结果：</strong></p>
+    <ul>
+      <li>6.4 个点里有 <strong>5.5 个</strong>需要修复或决策；另外 0.9 个是新市场增长和风控正常工作（总下降的 95% 区间：−7.7 到 −5.3 个点）</li>
+      <li>最大原因：B 市场的新版身份证不被供应商支持（通过率 19%，旧证 83%），<strong>−3.8 个点</strong>，而且每周都在扩大</li>
+      <li>让供应商支持新证件一年净值约 <strong>130 万美元</strong>（模拟中 100% 回本）；放松篡改检测阈值一年会亏约 200 万美元</li>
+      <li>“改用护照”提示的 A/B 测试：7 天内通过率 <strong>8.8% → 22.3%</strong>（+13.5 个点，95% 区间 +9.8 到 +17.3；n = 1,375）</li>
+      <li>按失败信号报警在新证件问题出现后第 9 天就抓到，整体报警要 20 天；分析中还发现 137 人在制裁名单筛查仍未完成时被自动通过</li>
+    </ul>
+
+    <p><strong>改变了的决定：</strong>内部讨论最多的是一次一天的供应商故障，它只占 0.5 个点。安静的那个问题，供应商不支持的新证件，占了 3.8 个点，而且每周都在变大。
+    审核积压最显而易见的解法是加人，但模拟中只有 9% 的情况能回本，所以建议先给审核队列分流排序。</p>
+
+    <p style="font-style:italic; color:#444;">所有数据都是合成的，公司、市场、供应商和日期都是虚构的。分析代码从不读取生成器的设定；测试用它预埋的答案来检查每个问题是否能被独立找出来。</p>
+  </div>
+
+  <div class="photo-gallery" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+    <a href="{{ site.baseurl }}/images/fintech-onboarding/decline-bridge.jpg" target="_blank"><img src="{{ site.baseurl }}/images/fintech-onboarding/decline-bridge.jpg" alt="图：通过率下降按信号拆分" class="project-photo" loading="lazy"></a>
+    <a href="{{ site.baseurl }}/images/fintech-onboarding/market-b-new-id.jpg" target="_blank"><img src="{{ site.baseurl }}/images/fintech-onboarding/market-b-new-id.jpg" alt="图：新版证件在 B 市场的占比和它的低通过率" class="project-photo" loading="lazy"></a>
+    <a href="{{ site.baseurl }}/images/fintech-onboarding/experiment-result.jpg" target="_blank"><img src="{{ site.baseurl }}/images/fintech-onboarding/experiment-result.jpg" alt="图：护照提示 A/B 测试结果" class="project-photo" loading="lazy"></a>
+    <a href="{{ site.baseurl }}/images/fintech-onboarding/value-by-initiative.jpg" target="_blank"><img src="{{ site.baseurl }}/images/fintech-onboarding/value-by-initiative.jpg" alt="图：各方案的净值和盈亏平衡点" class="project-photo" loading="lazy"></a>
+  </div>
+
+  <div class="button-row">
+    <a href="https://github.com/ChengWu-Data/fintech-onboarding-analytics" class="github-btn" target="_blank">
+      <i class="fa-brands fa-github"></i> GitHub
+    </a>
+    <a href="https://github.com/ChengWu-Data/fintech-onboarding-analytics/blob/main/report/onboarding_case_study.pdf" class="html-btn" target="_blank">
+      <i class="fa-solid fa-file-pdf"></i> PDF 报告（英文）
+    </a>
+    <a href="https://github.com/ChengWu-Data/fintech-onboarding-analytics/blob/main/docs/decision_memo.md" class="html-btn" target="_blank">
+      <i class="fa-solid fa-file-lines"></i> 决策备忘录（英文）
+    </a>
+    <a href="{{ site.baseurl }}/zh/lab/#onboard" class="html-btn">
+      <i class="fa-solid fa-sliders"></i> 动手调报警线
+    </a>
+  </div>
+
+</div>
+
 <!-- Project 0: Exponential Smoothing FX Trend Strategy -->
 <div class="project-card" id="card-project_fx" data-tags="quant" data-details-id="project_fx">
   <img src="{{ site.baseurl }}/images/project_fx.jpg" alt="FX Project Image" class="project-image">
   
   <div class="project-content">
-    <div class="project-kicker"><i class="fa-solid fa-chart-line"></i> 03 · 量化 / 金融</div>
+    <div class="project-kicker"><i class="fa-solid fa-chart-line"></i> 04 · 量化 / 金融</div>
     <div class="project-title">基于指数平滑的外汇趋势交易策略（USD/CAD）</div>
     <p class="project-description">
       一个<strong>完全可复现的量化研究项目</strong>，围绕 USD/CAD 汇率趋势持续性，构建基于双指数平滑（Dual ES）的完整预测与交易流水线：
@@ -258,7 +369,7 @@ lang: "zh"
   <img src="{{ site.baseurl }}/images/iris_recognition_cover.jpg" alt="虹膜识别系统项目封面图" class="project-image">
   
   <div class="project-content">
-    <div class="project-kicker"><i class="fa-solid fa-robot"></i> 04 · 机器学习</div>
+    <div class="project-kicker"><i class="fa-solid fa-robot"></i> 05 · 机器学习</div>
     <div class="project-title">端到端虹膜识别系统</div>
     <p class="project-description">
       一个基于经典论文方法实现的<strong>完整计算机视觉与模式识别项目</strong>，作为<strong>哥伦比亚大学课程项目</strong>完成。
@@ -358,7 +469,7 @@ lang: "zh"
   <img src="{{ site.baseurl }}/images/MultiDocRAG_cover.jpg" alt="MultiDocRAG Cover Image" class="project-image">
   
   <div class="project-content">
-    <div class="project-kicker"><i class="fa-solid fa-robot"></i> 05 · 机器学习</div>
+    <div class="project-kicker"><i class="fa-solid fa-robot"></i> 06 · 机器学习</div>
     <div class="project-title">MultiDocRAG：多文档检索增强推理系统</div>
     <p class="project-description">
       一个面向<strong>多文档场景</strong>的全栈检索增强生成（RAG）系统，可对多份上传 PDF 进行跨文档推理。
@@ -454,7 +565,7 @@ lang: "zh"
   <img src="{{ site.baseurl }}/images/project1.jpg" alt="Housing Project Image" class="project-image">
   
   <div class="project-content">
-    <div class="project-kicker"><i class="fa-solid fa-robot"></i> 06 · 机器学习</div>
+    <div class="project-kicker"><i class="fa-solid fa-robot"></i> 07 · 机器学习</div>
     <div class="project-title">房价预测：探索性分析与可解释建模</div>
     <p class="project-description">
       基于 Ames 房价数据构建完整预测流水线：从探索性数据分析、特征工程，到岭回归、LASSO、随机森林、Group LASSO 等多种模型。
@@ -534,7 +645,7 @@ lang: "zh"
 <div class="project-card" id="card-project2" data-tags="causal" data-details-id="project2">
   <img src="{{ site.baseurl }}/images/project2.jpg" alt="Project Image" class="project-image">
   <div class="project-content">
-    <div class="project-kicker"><i class="fa-solid fa-scale-balanced"></i> 07 · 因果推断</div>
+    <div class="project-kicker"><i class="fa-solid fa-scale-balanced"></i> 08 · 因果推断</div>
     <div class="project-title">旧金山犯罪率的社会经济驱动因素分析</div>
     <p class="project-description">
       构建覆盖 90 万+ 警情记录与 ACS 社会经济数据的大规模空间计量经济学分析流水线，将 SF 警方案件数据与普查局分区面板数据进行整合。
@@ -617,7 +728,7 @@ lang: "zh"
 <div class="project-card" data-tags="other" data-details-id="project3">
   <img src="{{ site.baseurl }}/images/project3.jpg" alt="Ikebana Site Image" class="project-image">
   <div class="project-content">
-    <div class="project-kicker"><i class="fa-solid fa-palette"></i> 08 · 前端 / 设计</div>
+    <div class="project-kicker"><i class="fa-solid fa-palette"></i> 09 · 前端 / 设计</div>
     <div class="project-title">Ikebana Portfolio — 沉浸式前端作品集微站</div>
     <p class="project-description">
       一个完全手写的单页微型网站，将日式插花课程作品集转化为一个沉浸式数字体验。

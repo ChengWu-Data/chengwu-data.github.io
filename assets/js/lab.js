@@ -775,6 +775,141 @@
     hit.addEventListener("pointerleave", function () { cross.setAttribute("visibility", "hidden"); hideTip(); });
   };
 
+  /* ======================================================================
+     6. Fintech onboarding: tune the alarm (synthetic data, project pipeline)
+     A port of the alert backtest in onboarding/monitor.py. The scaled z-scores
+     per day come from the project; the thresholds are yours.
+     ====================================================================== */
+  var MON = {};
+  MON.DEF = { view: "Signal", tp: 3, ts: 4 };
+  MON.EVENTS = {
+    release: ["Android 5.3.0 broke selfie capture", "安卓 5.3.0 把自拍拍坏了"],
+    cluster: ["Tampered IDs from reused devices", "复用设备提交的篡改证件"],
+    timeouts: ["Provider timeouts logged as rejections", "供应商超时被记成拒绝"],
+    newid: ["Market B's new ID card not supported", "B 市场新版身份证不被支持"],
+    backlog: ["Manual-review backlog", "人工审核积压"]
+  };
+  MON.SIG_ZH = { "Provider error": "供应商错误", "Document capture": "证件拍摄", "Unsupported document": "证件不支持",
+    "Expired document": "证件过期", "Document tampering": "证件篡改", "Selfie quality": "自拍质量", "Spoof suspected": "疑似伪造",
+    "Face mismatch": "人脸不匹配", "Review rejected": "人工审核拒绝", "Withdrew during review": "审核中放弃", "Left before selfie": "自拍前离开" };
+  MON.label = function (rule, t) {
+    if (rule === "Blended") return L("All applicants", "全部申请");
+    if (rule === "Signal") return ZH ? (MON.SIG_ZH[t] || t) : t;
+    return ZH ? t.replace(" / ", " 市场 / ").replace("android", "安卓").replace("ios", "iOS").replace("web", "网页") : t.replace("ios", "iOS").replace("android", "Android");
+  };
+  MON.fires = function (rule, v, st) { return v != null && v >= (rule === "Signal" ? st.ts : st.tp); };
+  MON.date = function (D, i) { return new Date(Date.parse(D.start + "T00:00:00Z") + i * 864e5); };
+  MON.short = function (D, i) {
+    var d = MON.date(D, i);
+    return ZH ? (d.getUTCMonth() + 1) + "月" + d.getUTCDate() + "日" : d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  };
+  MON.detect = function (D, st) {
+    var rows = D.events.map(function (e) {
+      var out = { key: e.key, start: e.start };
+      ["Blended", "Segment", "Signal"].forEach(function (rule) {
+        var targets = Object.keys(D.z[rule]).filter(function (t) {
+          if (rule === "Segment") return !e.seg || t.indexOf(e.seg) !== -1;
+          if (rule === "Signal") return t === e.sig;
+          return true;
+        });
+        var lag = null;
+        for (var d = e.start; d < D.n && lag === null; d++) {
+          for (var j = 0; j < targets.length; j++) if (MON.fires(rule, D.z[rule][targets[j]][d], st)) { lag = d - e.start; break; }
+        }
+        out[rule] = lag;
+      });
+      return out;
+    });
+    var base = {}, recent = {};
+    ["Blended", "Segment", "Signal"].forEach(function (rule) {
+      var b = 0, days = 0;
+      D.base.forEach(function (d) { Object.keys(D.z[rule]).forEach(function (t) { if (MON.fires(rule, D.z[rule][t][d], st)) b++; }); });
+      D.recent.forEach(function (d) { if (Object.keys(D.z[rule]).some(function (t) { return MON.fires(rule, D.z[rule][t][d], st); })) days++; });
+      base[rule] = b; recent[rule] = days;
+    });
+    return { rows: rows, base: base, recent: recent };
+  };
+
+  MON.init = function (D) {
+    var box = $("#onboard"); if (!box) return;
+    var st = { view: MON.DEF.view, tp: MON.DEF.tp, ts: MON.DEF.ts };
+    seg($("#mo-view", box), function (v) { st.view = v; draw(); });
+    $("#mo-tp", box).addEventListener("input", function (e) { st.tp = +e.target.value; draw(); });
+    $("#mo-ts", box).addEventListener("input", function (e) { st.ts = +e.target.value; draw(); });
+    $("#mo-reset", box).addEventListener("click", function () { st.tp = MON.DEF.tp; st.ts = MON.DEF.ts; draw(); });
+    function cell(lag) {
+      if (lag === null) return "<td class='mo-miss'>" + L("missed", "没抓到") + "</td>";
+      return "<td>" + (lag === 0 ? L("same day", "当天") : L("+" + lag + (lag === 1 ? " day" : " days"), "+" + lag + " 天")) + "</td>";
+    }
+    function draw() {
+      $("#mo-tp", box).value = st.tp; $("#mo-ts", box).value = st.ts;
+      $("#mo-tp-v", box).textContent = fmt(st.tp, 1); $("#mo-ts-v", box).textContent = fmt(st.ts, 1);
+      $("#mo-reset", box).classList.toggle("is-on", st.tp === MON.DEF.tp && st.ts === MON.DEF.ts);
+      setSeg($("#mo-view", box), st.view);
+      var R = MON.detect(D, st), h = "<thead><tr><th>" + L("Incident", "事件") + "</th><th>" + L("Overall", "整体") + "</th><th>" + L("Market × platform", "市场 × 平台") + "</th><th>" + L("Failure reason", "失败原因") + "</th></tr></thead><tbody>";
+      R.rows.forEach(function (r, i) {
+        h += "<tr><td><span class='mo-num'>" + (i + 1) + "</span>" + L(MON.EVENTS[r.key][0], MON.EVENTS[r.key][1]) + "</td>" + cell(r.Blended) + cell(r.Segment) + cell(r.Signal) + "</tr>";
+      });
+      h += "</tbody><tfoot><tr><td>" + L("Alerts on 42 normal days", "42 个正常日里的误报") + "</td><td>" + R.base.Blended + "</td><td>" + R.base.Segment + "</td><td>" + R.base.Signal + "</td></tr>" +
+        "<tr><td>" + L("Days red in the last 42", "最近 42 天里亮红灯的天数") + "</td><td>" + R.recent.Blended + "</td><td>" + R.recent.Segment + "</td><td>" + R.recent.Signal + "</td></tr></tfoot>";
+      $("#mo-table", box).innerHTML = h;
+      var caught = function (rule) { return R.rows.filter(function (r) { return r[rule] !== null; }).length; };
+      var sum = function (rule) { return R.rows.reduce(function (a, r) { return a + (r[rule] === null ? 0 : r[rule]); }, 0); };
+      $("#mo-read", box).innerHTML = L(
+        "The failure-reason alarm catches <b>" + caught("Signal") + " of 5</b> incidents with " + R.base.Signal + " false " + (R.base.Signal === 1 ? "alert" : "alerts") + " on normal days. The overall alarm catches " + caught("Blended") + " and is red on <b>" + R.recent.Blended + " of 42</b> recent days, but a red light on every day can't tell you what broke.",
+        "按失败原因报警抓到 <b>5 个里的 " + caught("Signal") + " 个</b>，正常日误报 " + R.base.Signal + " 次。整体报警抓到 " + caught("Blended") + " 个，最近 42 天里有 <b>" + R.recent.Blended + " 天</b>亮红灯，可天天都红，也就说不出到底哪里坏了。");
+      MON.draw(D, st);
+    }
+    draw();
+    redraws.push(draw);
+  };
+
+  MON.draw = function (D, st) {
+    var svg = $("#mo-plot"); clear(svg);
+    var rule = st.view, targets = Object.keys(D.z[rule]);
+    if (rule === "Signal") targets = targets.filter(function (t) { return D.z[rule][t].some(function (v) { return v != null && v > 1; }); });
+    var W = Math.max(widthOf(svg), 640), lw = ZH ? 118 : 150, m = { l: lw, r: 10, t: 22 }, lineH = 80, rowH = 17, gap = 14;
+    var H = m.t + lineH + gap + rowH * targets.length + 26;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    var cw = (W - m.l - m.r) / D.n, x = function (d) { return m.l + d * cw; };
+    // pass-rate line
+    var lo = 0.55, hi = 0.9, y = function (v) { return m.t + (hi - v) / (hi - lo) * lineH; };
+    var g = s("g", { "class": "ax" }, svg);
+    [0.6, 0.7, 0.8, 0.9].forEach(function (v) {
+      s("line", { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), "class": "grid" }, g);
+      s("text", { x: m.l - 8, y: y(v) + 4, "text-anchor": "end" }, g).textContent = (v * 100) + "%";
+    });
+    s("text", { x: 0, y: m.t - 8, "class": "dl muted" }, svg).textContent = L("Daily pass rate", "每日通过率");
+    var dd = "";
+    D.pass.forEach(function (v, i) { dd += (i ? "L" : "M") + (x(i) + cw / 2).toFixed(1) + " " + y(v).toFixed(1); });
+    s("path", { d: dd, "class": "ln s1" }, svg);
+    // heatmap rows
+    var top = m.t + lineH + gap;
+    targets.forEach(function (t, r) {
+      var yy = top + r * rowH;
+      s("text", { x: m.l - 8, y: yy + rowH / 2 + 4, "text-anchor": "end", "class": "rl" }, svg).textContent = MON.label(rule, t);
+      D.z[rule][t].forEach(function (v, d) {
+        if (v == null) return;
+        var thr = rule === "Signal" ? st.ts : st.tp, cls;
+        if (v >= thr) cls = "hm-n4"; else if (v <= 0) cls = "hm-0"; else cls = "hm-p" + Math.min(4, Math.max(1, Math.ceil(v / thr * 4)));
+        var c = s("rect", { x: x(d) + 0.5, y: yy + 1, width: Math.max(cw - 1, 1), height: rowH - 2, rx: 1.5, "class": cls }, svg);
+        c.addEventListener("pointermove", function (e) {
+          showTip("<b>" + MON.short(D, d) + " · " + MON.label(rule, t) + "</b>" + L("Score ", "偏离程度 ") + fmt(v, 1) + L(" (alarm at ", "（报警线 ") + fmt(thr, 1) + L(")", "）") + "<br>" +
+            (v >= thr ? L("Alarm fires", "报警") : L("No alarm", "不报警")), e.clientX, e.clientY);
+        });
+        c.addEventListener("pointerleave", hideTip);
+      });
+    });
+    // event markers
+    D.events.forEach(function (e, i) {
+      s("line", { x1: x(e.start), x2: x(e.start), y1: m.t - 4, y2: top + rowH * targets.length, "class": "mark" }, svg);
+      var cx = x(e.start), cy = m.t - 12;
+      s("circle", { cx: cx, cy: cy, r: 7, "class": "mo-badge" }, svg);
+      s("text", { x: cx, y: cy + 3.5, "text-anchor": "middle", "class": "mo-badge-t" }, svg).textContent = i + 1;
+    });
+    for (var d = 0; d < D.n; d += 14) s("text", { x: x(d) + cw / 2, y: H - 6, "text-anchor": "middle" }, g).textContent = MON.short(D, d);
+  };
+
   /* ---------- boot ---------- */
   CR.init(); Q.init(); AB.init();
   fetch(BASE + "/assets/data/usdcad.json")
@@ -787,5 +922,11 @@
       .then(RL.init)
       .catch(function () { $("#rl-read").textContent = L("The account data didn't load. Refresh to try again.", "账户数据没有加载出来，刷新再试一次。"); });
   }
-  window.LabTest = { FX: FX, AB: AB, Q: Q, CR: CR, RL: RL };
+  if ($("#onboard")) {
+    fetch(BASE + "/assets/data/onboarding_alerts.json")
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(MON.init)
+      .catch(function () { $("#mo-read").textContent = L("The daily data didn't load. Refresh to try again.", "每日数据没有加载出来，刷新再试一次。"); });
+  }
+  window.LabTest = { FX: FX, AB: AB, Q: Q, CR: CR, RL: RL, MON: MON };
 })();
