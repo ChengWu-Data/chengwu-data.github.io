@@ -631,7 +631,8 @@
 }
 
 .project-card.is-filtered-out {
-  display: none;
+  /* !important: the featured card sets display:block inline */
+  display: none !important;
 }
 
 /* Small numbered kicker + tag chips on each project card */

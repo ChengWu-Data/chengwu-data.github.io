@@ -2,26 +2,67 @@
 layout: default
 permalink: /lab/
 title: "Decision Lab"
-excerpt: "Four small instruments built from decisions in my projects: a backtest on the real USD/CAD series, the SF crime paper's published coefficients, a review-queue cutoff, and an A/B test planner."
+excerpt: "Five small instruments built from decisions in my projects: renewal-review economics on a synthetic subscription book, a backtest on the real USD/CAD series, the SF crime paper's published coefficients, a review-queue cutoff, and an A/B test planner."
 author_profile: true
 ---
 
 {% include lab-style.html %}
 
-<div class="lab" id="lab" data-base="{{ site.baseurl }}" markdown="0">
+<div class="lab tex2jax_ignore" id="lab" data-base="{{ site.baseurl }}" markdown="0">
 
 <div class="cw-hero">
   <span class="cw-eyebrow">DECISION LAB</span>
   <h1>Change the assumptions behind my <em>work</em></h1>
-  <p class="cw-sub">Each project below came down to one decision: which parameters to trust, which model's error bars to believe, where to cut a review queue, how long to run a test. These four tools let you make that call yourself. Two run on the real data and the published tables. The other two use simulated inputs or plain formulas, because the original data belongs to the companies I worked for. Each tool is labeled.</p>
+  <p class="cw-sub">Each project below came down to one decision: how many accounts are worth a person's time, which parameters to trust, which model's error bars to believe, where to cut a review queue, how long to run a test. These five tools let you make that call yourself. Each one says where its numbers come from: a project's own synthetic data, real market data, a paper's published tables, a simulation or a formula. Where the original data belongs to a company I worked for, I used generated data instead.</p>
 </div>
 
 <ol class="lab-index">
+  <li><a href="#renewal"><span class="src">Project data · synthetic</span><b>Which renewals are worth reviewing</b><span class="q">How many accounts should a person check, and in what order?</span></a></li>
   <li><a href="#fx"><span class="src">Real data</span><b>USD/CAD crossover backtest</b><span class="q">Which settings hold up, and do they survive trading costs?</span></a></li>
   <li><a href="#crime"><span class="src">Published tables</span><b>SF crime: which effects survive</b><span class="q">What happens to the findings when the count model is right?</span></a></li>
   <li><a href="#queue"><span class="src sim">Simulated</span><b>Where to cut a review queue</b><span class="q">How much review can you drop without losing a material case?</span></a></li>
   <li><a href="#ab"><span class="src sim">Formula</span><b>Size an A/B test</b><span class="q">Can your traffic detect the lift you're hoping for?</span></a></li>
 </ol>
+
+<!-- ============ 0. RenewalLens ============ -->
+<section class="lab-card" id="renewal" aria-labelledby="rl-h">
+  <header>
+    <span class="src">Project data · 231 synthetic accounts</span>
+    <h2 id="rl-h">Which renewals are worth a person's time?</h2>
+    <p class="from">From <a href="{{ site.baseurl }}/projects/#card-project_renewal">RenewalLens</a>. My pipeline found 231 subscription accounts that need a pricing review. The 4% scenario says the gap is worth $65,319 a year, but every review costs analyst time, some contracts won't allow a change, and some customers leave. This is the review-economics model from the project, ported line for line: with the project's assumptions it gives the same numbers as the report.</p>
+  </header>
+
+  <div class="bar">
+    <button type="button" class="preset" id="rl-reset">Project assumptions</button>
+  </div>
+
+  <div class="ctl">
+    <div><label for="rl-u">Price increase <output id="rl-u-v">4.0%</output></label><input id="rl-u" type="range" min="2.5" max="6" step="0.5" value="4"></div>
+    <div><label for="rl-d">Extra churn it causes <output id="rl-d-v">1.50%</output></label><input id="rl-d" type="range" min="0" max="6" step="0.25" value="1.5"><span class="hint">Added chance the customer leaves because of the increase.</span></div>
+    <div><label for="rl-m">Gross margin <output id="rl-m-v">80%</output></label><input id="rl-m" type="range" min="60" max="100" step="5" value="80"></div>
+    <div><label for="rl-h">Horizon <output id="rl-h-v">3 years</output></label><input id="rl-h" type="range" min="1" max="5" step="1" value="3"></div>
+    <div><label for="rl-pc">Contract allows it, clean history <output id="rl-pc-v">70%</output></label><input id="rl-pc" type="range" min="40" max="95" step="5" value="70"></div>
+    <div><label for="rl-pe">Contract allows it, exception pattern <output id="rl-pe-v">15%</output></label><input id="rl-pe" type="range" min="0" max="40" step="5" value="15"><span class="hint">Recent repricing, manual price, ended discount and similar.</span></div>
+    <div><label for="rl-hrs">Review time per account <output id="rl-hrs-v">4.0 h</output></label><input id="rl-hrs" type="range" min="1" max="8" step="0.5" value="4"><span class="hint">At $100 an hour, contract lookup included.</span></div>
+    <div><label for="rl-cap">Reviews your team can do <output id="rl-cap-v">50</output></label><input id="rl-cap" type="range" min="1" max="231" step="1" value="50"></div>
+  </div>
+
+  <div class="kpis" aria-live="polite">
+    <div><b id="rl-be">–</b><span>Extra churn that wipes out the increase</span></div>
+    <div><b id="rl-exp">–</b><span id="rl-exp-l">Expected first-year gain, before review cost</span></div>
+    <div><b id="rl-best">–</b><span id="rl-best-l">Best review order</span></div>
+    <div><b id="rl-all">–</b><span>Reviewing all 231 by hand</span></div>
+  </div>
+  <p class="read" id="rl-read"></p>
+
+  <h3>Expected net value after reviewing the first N accounts</h3>
+  <div class="legend" id="rl-legend"></div>
+  <svg class="chart" id="rl-plot" role="img" aria-label="Cumulative expected net value by review order"></svg>
+  <p class="note" style="margin-top:.4rem">Dots mark where each order should stop. The dashed line is an upper bound that knows which accounts hold an exception, which no analyst knows before a review.</p>
+
+  <div class="takeaway"><p><b>What changed my mind:</b> the priority score I built is good at finding accounts that need a look, because it leaves account size out on purpose. Once review time costs money, size matters, so the score became the filter and a value-weighted order became the queue. Try raising review time to 6 hours, or the horizon to 1 year.</p></div>
+  <p class="note">Each account's value is the chance its contract allows the change × its no-uplift ARR × (increase − extra churn × (increase + margin)) × horizon, minus the review cost. All 231 accounts and their signals come from the project's synthetic billing export; none of it is a real company's data, and every economic input is an assumption.</p>
+</section>
 
 <!-- ============ 1. FX ============ -->
 <section class="lab-card" id="fx" aria-labelledby="fx-h">

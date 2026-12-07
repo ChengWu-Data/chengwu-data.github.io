@@ -636,11 +636,156 @@
     hit.addEventListener("pointerleave", function () { cross.setAttribute("visibility", "hidden"); hideTip(); });
   };
 
+  /* ======================================================================
+     5. RenewalLens: which renewal reviews are worth the time (synthetic queue)
+     A port of code/review_economics.py; the 231 accounts come from the project pipeline.
+     ====================================================================== */
+  var RL = {};
+  RL.DEF = { u: 4, d: 1.5, m: 80, pc: 70, pe: 15, hrs: 4, h: 3, cap: 50 };
+  RL.RATE = 100;
+  RL.ORDERS = [
+    { key: "adj", cls: "s1", en: "Signal-adjusted ARR", zh: "信号调整后的 ARR" },
+    { key: "arr", cls: "s2", en: "ARR only", zh: "只看 ARR" },
+    { key: "prio", cls: "s3", en: "Priority score", zh: "优先级分数" },
+    { key: "orc", cls: "ink", en: "Upper bound (knows the exceptions)", zh: "上限（已知哪些是例外）" },
+    { key: "rnd", cls: "ref", en: "Random order (expected)", zh: "随机顺序（期望值）" }
+  ];
+  RL.money = function (v) {
+    var a = Math.abs(Math.round(v));
+    return (v < -0.5 ? "−$" : "$") + a.toLocaleString("en-US");
+  };
+  RL.kmoney = function (v) {
+    var a = Math.abs(v) / 1000;
+    if (a < 0.0005) return "$0";
+    return (v < -0.5 ? "−$" : "$") + (a >= 10 ? a.toFixed(0) : a.toFixed(1)) + "k";
+  };
+  RL.sortIdx = function (n, cmp) {
+    var idx = []; for (var i = 0; i < n; i++) idx.push(i);
+    return idx.sort(function (a, b) { return cmp(a, b) || a - b; });
+  };
+  RL.compute = function (D, p) {
+    var n = D.gap.length, u = p.u / 100, d = p.d / 100, m = p.m / 100, pc = p.pc / 100, pe = p.pe / 100;
+    var rate = (1 - d) * u - d * m, cost = p.hrs * RL.RATE, net = new Float64Array(n), tot = 0, head = 0, g1 = 0, n1 = 0;
+    for (var i = 0; i < n; i++) {
+      var pr = D.ex[i] ? pe : pc;
+      net[i] = pr * D.gap[i] * rate * p.h - cost; tot += net[i];
+      head += D.gap[i] * u; g1 += pr * D.gap[i] * u; n1 += pr * D.gap[i] * rate;
+    }
+    var by = {
+      prio: RL.sortIdx(n, function (a, b) { return D.ps[b] - D.ps[a] || D.gap[b] - D.gap[a]; }),
+      arr: RL.sortIdx(n, function (a, b) { return D.gap[b] - D.gap[a]; }),
+      adj: RL.sortIdx(n, function (a, b) { return (D.sig[b] ? pe : pc) * D.gap[b] - (D.sig[a] ? pe : pc) * D.gap[a]; }),
+      orc: RL.sortIdx(n, function (a, b) { return (D.ex[a] - D.ex[b]) || D.gap[b] - D.gap[a]; })
+    };
+    var curves = {}, best = {};
+    Object.keys(by).forEach(function (k) {
+      var c = new Float64Array(n + 1), s = 0, bi = 1, bv = -Infinity;
+      for (var j = 0; j < n; j++) { s += net[by[k][j]]; c[j + 1] = s; if (s > bv + 1e-9) { bv = s; bi = j + 1; } }
+      curves[k] = c; best[k] = { n: bi, v: bv };
+    });
+    var mean = tot / n, cr = new Float64Array(n + 1), rb = { n: 1, v: mean };
+    for (var j2 = 1; j2 <= n; j2++) { cr[j2] = mean * j2; if (cr[j2] > rb.v + 1e-9) rb = { n: j2, v: cr[j2] }; }
+    curves.rnd = cr; best.rnd = rb;
+    return { n: n, curves: curves, best: best, total: tot, head: head, g1: g1, n1: n1, cost: cost, rate: rate, be: u / (u + m) };
+  };
+
+  RL.init = function (D) {
+    var box = $("#renewal"); if (!box) return;
+    var st = {}; for (var k in RL.DEF) st[k] = RL.DEF[k];
+    var fields = [
+      ["u", function (v) { return fmt(v, 1) + "%"; }], ["d", function (v) { return fmt(v, 2) + "%"; }],
+      ["m", function (v) { return v + "%"; }], ["pc", function (v) { return v + "%"; }], ["pe", function (v) { return v + "%"; }],
+      ["hrs", function (v) { return fmt(v, 1) + L(" h", " 小时") + " · $" + (v * RL.RATE); }],
+      ["h", function (v) { return v + L(v === 1 ? " year" : " years", " 年"); }],
+      ["cap", function (v) { return v; }]
+    ];
+    fields.forEach(function (f) {
+      $("#rl-" + f[0], box).addEventListener("input", function (e) { st[f[0]] = +e.target.value; draw(); });
+    });
+    $("#rl-reset", box).addEventListener("click", function () { for (var k2 in RL.DEF) st[k2] = RL.DEF[k2]; draw(); });
+    function draw() {
+      fields.forEach(function (f) { $("#rl-" + f[0], box).value = st[f[0]]; $("#rl-" + f[0] + "-v", box).textContent = f[1](st[f[0]]); });
+      $("#rl-reset", box).classList.toggle("is-on", Object.keys(RL.DEF).every(function (k3) { return st[k3] === RL.DEF[k3]; }));
+      var R = RL.compute(D, st), labelFree = ["adj", "arr", "prio"], top = labelFree[0];
+      labelFree.forEach(function (k4) { if (R.best[k4].v > R.best[top].v) top = k4; });
+      var tb = R.best[top], name = function (k5) { var o = RL.ORDERS.filter(function (x) { return x.key === k5; })[0]; return L(o.en, o.zh); };
+      $("#rl-be", box).textContent = pct(R.be, 1);
+      $("#rl-best", box).textContent = tb.v > 0 ? RL.money(tb.v) : RL.money(0);
+      $("#rl-best-l", box).textContent = tb.v > 0
+        ? L("Best: " + name(top) + ", stop after " + tb.n + " reviews", "最好：按" + name(top) + " 排，审到第 " + tb.n + " 个停")
+        : L("No order pays: don't run manual reviews", "怎么排都亏：不值得人工审");
+      $("#rl-all", box).textContent = RL.money(R.total);
+      $("#rl-exp", box).textContent = RL.money(R.n1);
+      $("#rl-exp-l", box).textContent = L("Expected first-year gain out of the " + RL.money(R.head) + " headline, before review cost",
+        RL.money(R.head) + " 的理论值里，扣掉审核成本前第一年预期能拿到的");
+      var cap = st.cap, pr = R.curves.prio[cap], ad = R.curves.adj[cap];
+      $("#rl-read", box).innerHTML = R.rate <= 0
+        ? L("At this churn the increase loses money on every account it touches: extra churn is above the " + pct(R.be, 1) + " break-even.",
+            "在这个流失率下，涨价对每个账户都是亏的：额外流失已经超过 " + pct(R.be, 1) + " 的盈亏平衡点。")
+        : L("With capacity for <b>" + cap + "</b> reviews: " + name("adj") + " order nets <b>" + RL.money(ad) + "</b>, the priority-score order nets <b>" + RL.money(pr) + "</b>.",
+            "如果只能审 <b>" + cap + "</b> 个：按" + name("adj") + " 排序净赚 <b>" + RL.money(ad) + "</b>，按优先级分数排序净赚 <b>" + RL.money(pr) + "</b>。");
+      RL.draw(R, cap);
+    }
+    draw();
+    redraws.push(draw);
+  };
+
+  RL.draw = function (R, cap) {
+    var svg = $("#rl-plot"); clear(svg);
+    var W = widthOf(svg), narrow = W < 560, H = narrow ? 250 : 300, m = { l: 56, r: 16, t: 14, b: 30 }, n = R.n;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    var lo = 0, hi = 0;
+    RL.ORDERS.forEach(function (o) { var c = R.curves[o.key]; for (var i = 0; i <= n; i++) { lo = Math.min(lo, c[i]); hi = Math.max(hi, c[i]); } });
+    var pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
+    var x = function (k) { return m.l + k / n * (W - m.l - m.r); }, y = function (v) { return m.t + (hi - v) / (hi - lo) * (H - m.t - m.b); };
+    var g = s("g", { "class": "ax" }, svg);
+    niceTicks(lo, hi, 5).forEach(function (v) {
+      s("line", { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), "class": v === 0 ? "base" : "grid" }, g);
+      s("text", { x: m.l - 8, y: y(v) + 4, "text-anchor": "end" }, g).textContent = RL.kmoney(v);
+    });
+    niceTicks(0, n, narrow ? 4 : 8).forEach(function (v) {
+      s("text", { x: x(v), y: H - 10, "text-anchor": "middle" }, g).textContent = v;
+    });
+    s("line", { x1: x(cap), x2: x(cap), y1: m.t, y2: H - m.b, "class": "mark" }, svg);
+    RL.ORDERS.slice().reverse().forEach(function (o) {
+      var c = R.curves[o.key], d = "";
+      for (var i = 0; i <= n; i++) d += (i ? "L" : "M") + x(i).toFixed(1) + " " + y(c[i]).toFixed(1);
+      s("path", { d: d, "class": "ln " + o.cls + (o.key === "orc" ? " dash" : o.key === "rnd" ? " dot2" : "") }, svg);
+    });
+    ["adj", "arr", "prio"].forEach(function (k) {
+      var o = RL.ORDERS.filter(function (z) { return z.key === k; })[0], b = R.best[k];
+      if (b.v > 0) s("circle", { cx: x(b.n), cy: y(b.v), r: 4.5, "class": "dot " + o.cls }, svg);
+    });
+    // legend with the value at capacity
+    var leg = $("#rl-legend"); leg.innerHTML = "";
+    RL.ORDERS.forEach(function (o) {
+      var sp = document.createElement("span");
+      sp.innerHTML = "<i class='sw " + o.cls + (o.key === "orc" ? " dash" : "") + "'></i>" + L(o.en, o.zh) + " <b>" + RL.money(R.curves[o.key][cap]) + "</b>";
+      leg.appendChild(sp);
+    });
+    var cross = s("line", { y1: m.t, y2: H - m.b, "class": "cross", visibility: "hidden" }, svg);
+    var hit = s("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent" }, svg);
+    hit.addEventListener("pointermove", function (e) {
+      var b = svg.getBoundingClientRect(), k = Math.round(Math.min(1, Math.max(0, ((e.clientX - b.left) / b.width * W - m.l) / (W - m.l - m.r))) * n);
+      cross.setAttribute("x1", x(k)); cross.setAttribute("x2", x(k)); cross.setAttribute("visibility", "visible");
+      var h = "<b>" + L("After " + k + " reviews", "审完 " + k + " 个") + "</b>";
+      RL.ORDERS.forEach(function (o) { h += "<span class='k " + o.cls + "'></span>" + L(o.en, o.zh) + " " + RL.money(R.curves[o.key][k]) + "<br>"; });
+      showTip(h, e.clientX, e.clientY);
+    });
+    hit.addEventListener("pointerleave", function () { cross.setAttribute("visibility", "hidden"); hideTip(); });
+  };
+
   /* ---------- boot ---------- */
   CR.init(); Q.init(); AB.init();
   fetch(BASE + "/assets/data/usdcad.json")
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(FX.init)
     .catch(function () { $("#fx-note").textContent = L("The price series didn't load. Refresh to try again.", "价格数据没有加载出来，刷新再试一次。"); });
-  window.LabTest = { FX: FX, AB: AB, Q: Q, CR: CR };
+  if ($("#renewal")) {
+    fetch(BASE + "/assets/data/renewal_queue.json")
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(RL.init)
+      .catch(function () { $("#rl-read").textContent = L("The account data didn't load. Refresh to try again.", "账户数据没有加载出来，刷新再试一次。"); });
+  }
+  window.LabTest = { FX: FX, AB: AB, Q: Q, CR: CR, RL: RL };
 })();
