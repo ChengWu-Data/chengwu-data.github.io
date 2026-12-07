@@ -12,9 +12,9 @@ lang: "zh"
   <h1>把复杂数据<em>变成清楚的决策</em></h1>
   <p class="cw-sub">量化研究与应用机器学习项目，横跨市场、金融与社会影响领域——和我在分析师工作中关注的方向一致，这里是它们完整、可复现的项目版本。</p>
   <div class="cw-stats">
-    <div class="cw-stat"><b>7</b><span>项目</span></div>
-    <div class="cw-stat"><b>5</b><span>领域</span></div>
-    <div class="cw-stat"><b>6</b><span>GITHUB 仓库</span></div>
+    <div class="cw-stat"><b>8</b><span>项目</span></div>
+    <div class="cw-stat"><b>6</b><span>领域</span></div>
+    <div class="cw-stat"><b>7</b><span>GITHUB 仓库</span></div>
   </div>
 </div>
 
@@ -28,6 +28,7 @@ lang: "zh"
   <div class="cw-chips">
     <button type="button" class="cw-chip is-active" data-tag="all">全部</button>
     <button type="button" class="cw-chip" data-tag="product">产品 / 工具</button>
+    <button type="button" class="cw-chip" data-tag="revenue">营收 / 定价</button>
     <button type="button" class="cw-chip" data-tag="quant">量化 / 金融</button>
     <button type="button" class="cw-chip" data-tag="ml">机器学习</button>
     <button type="button" class="cw-chip" data-tag="causal">因果推断</button>
@@ -56,12 +57,114 @@ lang: "zh"
   </div>
 </div>
 
+<!-- Project: RenewalLens -->
+<div class="project-card tex2jax_ignore" id="card-project_renewal" data-tags="revenue" data-details-id="project_renewal">
+  <img src="{{ site.baseurl }}/images/renewal-lens/cover.jpg" alt="RenewalLens 封面图" class="project-image">
+
+  <div class="project-content">
+    <div class="project-kicker"><i class="fa-solid fa-file-invoice-dollar"></i> 02 · 营收 / 定价</div>
+    <div class="project-title">RenewalLens：哪些订阅续约漏了涨价，哪些值得去补</div>
+    <p class="project-description">
+      账单系统记的是一笔笔交易，续约决策却是按客户、按合同来做的。我把 21,936 行账单数据整理成一个审核队列：
+      还原出 702 个在约客户和 10,107 个续约周期，按月度收入而不是单张发票比价格，找到 227 条续约时没有调价的产品线（ARR 163 万美元）。
+      接着我去回答那个总数没回答的问题：这里面哪些账户值得分析师花时间？答案是按对的顺序审大约 50 个，就能拿到几乎全部价值；231 个全审反而亏钱。
+      数据全部由脚本生成，核心逻辑另用 SQL 重写一遍，和 Python 流程逐项对上。
+      这个项目体现我在<strong>营收分析、定价运营、SQL、决策经济学和试点设计</strong>上的能力。
+    </p>
+
+    <div class="metric-chart">
+      <div class="metric-chart-row">
+        <span class="metric-chart-label">理论值</span>
+        <div class="metric-chart-track"><div class="metric-chart-bar" style="width:100%"></div></div>
+        <span class="metric-chart-value">$65.3k</span>
+      </div>
+      <div class="metric-chart-row">
+        <span class="metric-chart-label">合同允许</span>
+        <div class="metric-chart-track"><div class="metric-chart-bar" style="width:51.8%"></div></div>
+        <span class="metric-chart-value">$33.9k</span>
+      </div>
+      <div class="metric-chart-row">
+        <span class="metric-chart-label">净值</span>
+        <div class="metric-chart-track"><div class="metric-chart-bar metric-chart-bar--accent" style="width:35.5%"></div></div>
+        <span class="metric-chart-value">$23.2k</span>
+      </div>
+      <div class="metric-chart-caption">4% 涨价第一年的价值：理论总数、合同允许的部分、扣掉流失后剩下的</div>
+    </div>
+
+    <div class="card-actions">
+      <button class="details-btn" onclick="toggleDetails('project_renewal')">查看详情</button>
+      <a class="card-lab-link" href="{{ site.baseurl }}/zh/lab/#renewal"><i class="fa-solid fa-sliders"></i> 在线试试</a>
+    </div>
+  </div>
+</div>
+
+<!-- Hidden Details for RenewalLens -->
+<div id="project_renewal" class="project-details tex2jax_ignore">
+
+  <div class="project-problem">
+    <strong>问题：</strong>一家订阅制公司每年要续几百份合同。有些续约本该按标准幅度调价，却按去年的价格续了，而且没人发现，因为账单导出是按交易组织的，不是按客户。
+    但没调价不等于出错：它可能是谈好的例外、手动定的价、刚调过价，或者只是一行手续费。
+    直接筛“没有续约系数”的行会得到一份误导人的名单，而美元总数也没算每次审核的成本。
+  </div>
+
+  <div class="project-summary" style="background:#faf7ff; padding:1.5rem; border-radius:8px; margin-bottom:1.5rem; border-left:4px solid #6d4195;">
+    <h2 style="color:#6d4195;">📌 项目概览</h2>
+
+    <p><strong>目标：</strong>把交易级的账单导出变成一份客户级的审核队列，让商务团队可以直接用：每个账户都附上证据，并且诚实地估算审核到底值多少钱。</p>
+
+    <p><strong>怎么做的：</strong></p>
+    <ul>
+      <li>审计 46 个字段：ID 唯一性、合同关联、日期，以及 <code>Active</code> 标记和快照日期规则是否一致</li>
+      <li>给每一行分类（产品、自助套餐、手续费、折扣、收入分成），不把手续费当成产品</li>
+      <li>还原在约订阅和续约链（10,107 个周期），按月度经常性收入比价，避免把月付改年付误读成调价</li>
+      <li>定义 9 个可重叠的证据信号和 7 个互斥的审核分组，再做一个可解释的 7 项优先级分数，刻意不放 ARR</li>
+      <li>把两个问题分开：先审哪些账户，以及哪个账户最适合当第一个试点案例</li>
+      <li>用 SQL（DuckDB，价格历史用递归 CTE）独立重写核心逻辑，和 Python 交叉核对</li>
+      <li>搭了审核经济模型（盈亏平衡流失率、审核顺序、停止点），并设计第一轮试点：指标、对照组、样本量、停止规则</li>
+    </ul>
+
+    <p><strong>主要结果：</strong></p>
+    <ul>
+      <li>702 个在约客户 → <strong>231</strong> 个需要细看 → 119 个老客户 → <strong>4</strong> 个建议的首批案例</li>
+      <li>在预埋场景上验证：<strong>702 / 702</strong> 个客户落入预期分组，覆盖 23 类场景；9 个信号里 8 个召回率 100%</li>
+      <li>排序：成对 AUC <strong>0.709</strong>，只按 ARR 排是 0.462；权重上下浮动 50% 抽 2,000 次，排名相关系数中位数 0.981</li>
+      <li>SQL 和 Python 的每个数都对得上，从 859 条在约产品线到 7 个分组的人数</li>
+      <li>经济账：4% 的涨价只有在额外流失低于 <strong>4.8 个百分点</strong>时才划算；$65.3k 的理论值，第一年预期大约只有 $23.2k；最好的顺序在第 <strong>53</strong> 个停（3 年净赚 $23.9k），231 个全审是 −$22.8k</li>
+    </ul>
+
+    <p><strong>改变了的决定：</strong>我的优先级分数是用来找“模式说不通”的账户的，所以刻意不看账户大小。可一旦审核时间要花钱，大小就很重要。
+    最后分数决定<em>谁需要被看</em>，按价值加权的顺序决定<em>谁先被看</em>。</p>
+
+    <p style="font-style:italic; color:#444;">所有数据都由带固定种子的脚本生成，验证是拿流程去对它自己预埋的场景，所以证明的是逻辑前后一致，而不是能预测真实业务的结果。经济参数都是假设，试点要测的正是这些。</p>
+  </div>
+
+  <div class="photo-gallery" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+    <a href="{{ site.baseurl }}/images/renewal-lens/brief-narrowing.jpg" target="_blank"><img src="{{ site.baseurl }}/images/renewal-lens/brief-narrowing.jpg" alt="决策简报：702 个客户缩到 231 个待审，再到首批 119 个老客户" class="project-photo" loading="lazy"></a>
+    <a href="{{ site.baseurl }}/images/renewal-lens/brief-signals.jpg" target="_blank"><img src="{{ site.baseurl }}/images/renewal-lens/brief-signals.jpg" alt="决策简报：同样是没调价，背后是需要不同处理的不同情况" class="project-photo" loading="lazy"></a>
+    <a href="{{ site.baseurl }}/images/renewal-lens/brief-cases.jpg" target="_blank"><img src="{{ site.baseurl }}/images/renewal-lens/brief-cases.jpg" alt="决策简报：逐个续约周期追溯的两个样例账户" class="project-photo" loading="lazy"></a>
+    <a href="{{ site.baseurl }}/images/renewal-lens/review-order.jpg" target="_blank"><img src="{{ site.baseurl }}/images/renewal-lens/review-order.jpg" alt="图：不同审核顺序下审核队列的预期净值" class="project-photo" loading="lazy"></a>
+  </div>
+
+  <div class="button-row">
+    <a href="https://github.com/ChengWu-Data/renewal-lens" class="github-btn" target="_blank">
+      <i class="fa-brands fa-github"></i> GitHub
+    </a>
+    <a href="https://github.com/ChengWu-Data/renewal-lens/blob/main/outputs/decision_review/Pricing_Gap_Decision_Review.pdf" class="html-btn" target="_blank">
+      <i class="fa-solid fa-file-pdf"></i> 决策简报（英文）
+    </a>
+    <a href="{{ site.baseurl }}/zh/lab/#renewal" class="html-btn">
+      <i class="fa-solid fa-sliders"></i> 动手算审核经济账
+    </a>
+  </div>
+
+</div>
+
 <!-- Project 0: Exponential Smoothing FX Trend Strategy -->
 <div class="project-card" id="card-project_fx" data-tags="quant" data-details-id="project_fx">
   <img src="{{ site.baseurl }}/images/project_fx.jpg" alt="FX Project Image" class="project-image">
   
   <div class="project-content">
-    <div class="project-kicker"><i class="fa-solid fa-chart-line"></i> 02 · 量化 / 金融</div>
+    <div class="project-kicker"><i class="fa-solid fa-chart-line"></i> 03 · 量化 / 金融</div>
     <div class="project-title">基于指数平滑的外汇趋势交易策略（USD/CAD）</div>
     <p class="project-description">
       一个<strong>完全可复现的量化研究项目</strong>，围绕 USD/CAD 汇率趋势持续性，构建基于双指数平滑（Dual ES）的完整预测与交易流水线：
@@ -155,7 +258,7 @@ lang: "zh"
   <img src="{{ site.baseurl }}/images/iris_recognition_cover.jpg" alt="虹膜识别系统项目封面图" class="project-image">
   
   <div class="project-content">
-    <div class="project-kicker"><i class="fa-solid fa-robot"></i> 03 · 机器学习</div>
+    <div class="project-kicker"><i class="fa-solid fa-robot"></i> 04 · 机器学习</div>
     <div class="project-title">端到端虹膜识别系统</div>
     <p class="project-description">
       一个基于经典论文方法实现的<strong>完整计算机视觉与模式识别项目</strong>，作为<strong>哥伦比亚大学课程项目</strong>完成。
@@ -255,7 +358,7 @@ lang: "zh"
   <img src="{{ site.baseurl }}/images/MultiDocRAG_cover.jpg" alt="MultiDocRAG Cover Image" class="project-image">
   
   <div class="project-content">
-    <div class="project-kicker"><i class="fa-solid fa-robot"></i> 04 · 机器学习</div>
+    <div class="project-kicker"><i class="fa-solid fa-robot"></i> 05 · 机器学习</div>
     <div class="project-title">MultiDocRAG：多文档检索增强推理系统</div>
     <p class="project-description">
       一个面向<strong>多文档场景</strong>的全栈检索增强生成（RAG）系统，可对多份上传 PDF 进行跨文档推理。
@@ -351,7 +454,7 @@ lang: "zh"
   <img src="{{ site.baseurl }}/images/project1.jpg" alt="Housing Project Image" class="project-image">
   
   <div class="project-content">
-    <div class="project-kicker"><i class="fa-solid fa-robot"></i> 05 · 机器学习</div>
+    <div class="project-kicker"><i class="fa-solid fa-robot"></i> 06 · 机器学习</div>
     <div class="project-title">房价预测：探索性分析与可解释建模</div>
     <p class="project-description">
       基于 Ames 房价数据构建完整预测流水线：从探索性数据分析、特征工程，到岭回归、LASSO、随机森林、Group LASSO 等多种模型。
@@ -431,7 +534,7 @@ lang: "zh"
 <div class="project-card" id="card-project2" data-tags="causal" data-details-id="project2">
   <img src="{{ site.baseurl }}/images/project2.jpg" alt="Project Image" class="project-image">
   <div class="project-content">
-    <div class="project-kicker"><i class="fa-solid fa-scale-balanced"></i> 06 · 因果推断</div>
+    <div class="project-kicker"><i class="fa-solid fa-scale-balanced"></i> 07 · 因果推断</div>
     <div class="project-title">旧金山犯罪率的社会经济驱动因素分析</div>
     <p class="project-description">
       构建覆盖 90 万+ 警情记录与 ACS 社会经济数据的大规模空间计量经济学分析流水线，将 SF 警方案件数据与普查局分区面板数据进行整合。
@@ -514,7 +617,7 @@ lang: "zh"
 <div class="project-card" data-tags="other" data-details-id="project3">
   <img src="{{ site.baseurl }}/images/project3.jpg" alt="Ikebana Site Image" class="project-image">
   <div class="project-content">
-    <div class="project-kicker"><i class="fa-solid fa-palette"></i> 07 · 前端 / 设计</div>
+    <div class="project-kicker"><i class="fa-solid fa-palette"></i> 08 · 前端 / 设计</div>
     <div class="project-title">Ikebana Portfolio — 沉浸式前端作品集微站</div>
     <p class="project-description">
       一个完全手写的单页微型网站，将日式插花课程作品集转化为一个沉浸式数字体验。

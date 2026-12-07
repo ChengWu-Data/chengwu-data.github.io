@@ -11,9 +11,9 @@ author_profile: true
   <h1>Projects that turn data into <em>decisions</em></h1>
   <p class="cw-sub">Quantitative research and applied ML across markets, finance, and social impact — the same focus areas from my analyst work, built out here as full, reproducible projects with real results.</p>
   <div class="cw-stats">
-    <div class="cw-stat"><b>7</b><span>PROJECTS</span></div>
-    <div class="cw-stat"><b>5</b><span>DOMAINS</span></div>
-    <div class="cw-stat"><b>6</b><span>GITHUB REPOS</span></div>
+    <div class="cw-stat"><b>8</b><span>PROJECTS</span></div>
+    <div class="cw-stat"><b>6</b><span>DOMAINS</span></div>
+    <div class="cw-stat"><b>7</b><span>GITHUB REPOS</span></div>
   </div>
 </div>
 
@@ -27,6 +27,7 @@ author_profile: true
   <div class="cw-chips">
     <button type="button" class="cw-chip is-active" data-tag="all">All</button>
     <button type="button" class="cw-chip" data-tag="product">Product &amp; Tools</button>
+    <button type="button" class="cw-chip" data-tag="revenue">Revenue &amp; Pricing</button>
     <button type="button" class="cw-chip" data-tag="quant">Quant &amp; Finance</button>
     <button type="button" class="cw-chip" data-tag="ml">Machine Learning</button>
     <button type="button" class="cw-chip" data-tag="causal">Causal Inference</button>
@@ -71,12 +72,117 @@ author_profile: true
   </div>
 </div>
 
+<!-- Project: RenewalLens -->
+<div class="project-card tex2jax_ignore" id="card-project_renewal" data-tags="revenue" data-details-id="project_renewal">
+  <img src="{{ site.baseurl }}/images/renewal-lens/cover.jpg" alt="RenewalLens cover image" class="project-image">
+
+  <div class="project-content">
+    <div class="project-kicker"><i class="fa-solid fa-file-invoice-dollar"></i> 02 · REVENUE &amp; PRICING</div>
+    <div class="project-title">RenewalLens: which subscription renewals missed a price increase, and which are worth fixing</div>
+    <p class="project-description">
+      Billing systems record transactions, but renewal decisions are made per customer and per contract. I turned 21,936 billing rows
+      into a review queue: rebuilt 702 current customers and 10,107 renewal terms, compared prices per month instead of per invoice,
+      and found 227 product lines renewing with no price adjustment ($1.63M ARR). Then I asked what the headline number skips: which of
+      those accounts are worth an analyst's time? About 50 reviews in the right order capture nearly all the value, and reviewing all 231 loses money.
+      Built on generated data, with the core logic rebuilt in SQL and matched to the Python pipeline on every count.
+      It shows my work in <strong>revenue analytics, pricing operations, SQL, decision economics and pilot design</strong>.
+    </p>
+
+    <div class="metric-chart">
+      <div class="metric-chart-row">
+        <span class="metric-chart-label">Scenario</span>
+        <div class="metric-chart-track"><div class="metric-chart-bar" style="width:100%"></div></div>
+        <span class="metric-chart-value">$65.3k</span>
+      </div>
+      <div class="metric-chart-row">
+        <span class="metric-chart-label">Allowed</span>
+        <div class="metric-chart-track"><div class="metric-chart-bar" style="width:51.8%"></div></div>
+        <span class="metric-chart-value">$33.9k</span>
+      </div>
+      <div class="metric-chart-row">
+        <span class="metric-chart-label">Net</span>
+        <div class="metric-chart-track"><div class="metric-chart-bar metric-chart-bar--accent" style="width:35.5%"></div></div>
+        <span class="metric-chart-value">$23.2k</span>
+      </div>
+      <div class="metric-chart-caption">First-year value of a 4% increase: the headline, what contracts allow, what's left after churn</div>
+    </div>
+
+    <div class="card-actions">
+      <button class="details-btn" onclick="toggleDetails('project_renewal')">View Details</button>
+      <a class="card-lab-link" href="{{ site.baseurl }}/lab/#renewal"><i class="fa-solid fa-sliders"></i> Try it live</a>
+    </div>
+  </div>
+</div>
+
+<!-- Hidden Details for RenewalLens -->
+<div id="project_renewal" class="project-details tex2jax_ignore">
+
+  <div class="project-problem">
+    <strong>Problem:</strong> A subscription business renews hundreds of contracts a year. Some renew at last year's price when they
+    should carry the standard adjustment, and nobody notices, because billing exports are organized by transaction, not by customer.
+    But a missing adjustment isn't proof of a mistake: it can be a negotiated exception, a manual deal, a recent repricing or just a fee line.
+    A simple "no renewal factor" filter gives a misleading list, and the dollar headline ignores what each review costs.
+  </div>
+
+  <div class="project-summary" style="background:#faf7ff; padding:1.5rem; border-radius:8px; margin-bottom:1.5rem; border-left:4px solid #6d4195;">
+    <h2 style="color:#6d4195;">📌 Project Summary</h2>
+
+    <p><strong>Objective:</strong> Turn a transaction-level billing export into a customer-level review queue a commercial team can act on,
+    with the evidence behind every account and an honest estimate of what the reviews are worth.</p>
+
+    <p><strong>How I built it:</strong></p>
+    <ul>
+      <li>Audited the 46-field export: identifier uniqueness, contract links, dates, and whether the <code>Active</code> flag agrees with the snapshot-date rule</li>
+      <li>Classified every line (product, self-serve plan, fee, discount, revenue share) so fees aren't treated as products</li>
+      <li>Reconstructed current subscriptions and renewal chains (10,107 terms), comparing monthly recurring revenue so a switch from monthly to annual billing doesn't read as a price change</li>
+      <li>Defined 9 overlapping evidence signals and 7 mutually exclusive review buckets, then an explainable 7-part priority score that leaves ARR out on purpose</li>
+      <li>Kept two questions apart: which accounts to review first, and which account makes the cleanest first test case</li>
+      <li>Rebuilt the core logic independently in SQL (DuckDB, recursive CTE for price history) and cross-checked it against Python</li>
+      <li>Built a review-economics model (break-even churn, review order, stopping point) and designed the first-wave pilot: metrics, control group, sample size, stop rule</li>
+    </ul>
+
+    <p><strong>Key Results:</strong></p>
+    <ul>
+      <li>702 current customers → <strong>231</strong> need a closer look → 119 long-standing → <strong>4</strong> proposed first cases</li>
+      <li>Validation on planted scenarios: <strong>702 / 702</strong> customers land in the expected bucket across 23 scenario types; 8 of 9 signals at 100% recall</li>
+      <li>Ranking: pairwise AUC <strong>0.709</strong> vs 0.462 for sorting by ARR; stable under ±50% weight changes (median rank correlation 0.981 over 2,000 draws)</li>
+      <li>SQL and Python agree on every count, from 859 current lines to all 7 bucket sizes</li>
+      <li>Economics: a 4% increase pays only while it adds less than <strong>4.8 points</strong> of churn. The $65.3k headline is about $23.2k of expected first-year value. The best order stops at <strong>53 reviews</strong> (+$23.9k over 3 years); reviewing all 231 comes to −$22.8k</li>
+    </ul>
+
+    <p><strong>The decision that changed:</strong> my priority score was built to find accounts whose pattern is unexplained, so it leaves account size out.
+    Once review time has a cost, size matters too. The score now decides <em>who gets a look</em>; a value-weighted order decides <em>who goes first</em>.</p>
+
+    <p style="font-style:italic; color:#444;">All data is generated by a seeded script, and validation checks the pipeline against its own planted scenarios. That shows the logic is consistent, not that it predicts outcomes in a live business. The economic inputs are assumptions, which is what the pilot is designed to measure.</p>
+  </div>
+
+  <div class="photo-gallery" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+    <a href="{{ site.baseurl }}/images/renewal-lens/brief-narrowing.jpg" target="_blank"><img src="{{ site.baseurl }}/images/renewal-lens/brief-narrowing.jpg" alt="Decision brief page: 702 customers narrow to 231 to review, then 119 long-standing accounts as the first batch" class="project-photo" loading="lazy"></a>
+    <a href="{{ site.baseurl }}/images/renewal-lens/brief-signals.jpg" target="_blank"><img src="{{ site.baseurl }}/images/renewal-lens/brief-signals.jpg" alt="Decision brief page: the same missing uplift points to different situations that need different handling" class="project-photo" loading="lazy"></a>
+    <a href="{{ site.baseurl }}/images/renewal-lens/brief-cases.jpg" target="_blank"><img src="{{ site.baseurl }}/images/renewal-lens/brief-cases.jpg" alt="Decision brief page: two sample accounts traced term by term" class="project-photo" loading="lazy"></a>
+    <a href="{{ site.baseurl }}/images/renewal-lens/review-order.jpg" target="_blank"><img src="{{ site.baseurl }}/images/renewal-lens/review-order.jpg" alt="Chart: expected net value of the review queue by review order" class="project-photo" loading="lazy"></a>
+  </div>
+
+  <div class="button-row">
+    <a href="https://github.com/ChengWu-Data/renewal-lens" class="github-btn" target="_blank">
+      <i class="fa-brands fa-github"></i> GitHub
+    </a>
+    <a href="https://github.com/ChengWu-Data/renewal-lens/blob/main/outputs/decision_review/Pricing_Gap_Decision_Review.pdf" class="html-btn" target="_blank">
+      <i class="fa-solid fa-file-pdf"></i> Decision Brief
+    </a>
+    <a href="{{ site.baseurl }}/lab/#renewal" class="html-btn">
+      <i class="fa-solid fa-sliders"></i> Run the review economics
+    </a>
+  </div>
+
+</div>
+
 <!-- Project 0: Exponential Smoothing FX Trend Strategy -->
 <div class="project-card" id="card-project_fx" data-tags="quant" data-details-id="project_fx">
   <img src="{{ site.baseurl }}/images/project_fx.jpg" alt="FX Project Image" class="project-image">
   
   <div class="project-content">
-    <div class="project-kicker"><i class="fa-solid fa-chart-line"></i> 02 · QUANT &amp; FINANCE</div>
+    <div class="project-kicker"><i class="fa-solid fa-chart-line"></i> 03 · QUANT &amp; FINANCE</div>
     <div class="project-title">FX Trend Strategy using Exponential Smoothing</div>
     <p class="project-description">
       A fully reproducible quantitative research project analyzing USD/CAD trend persistence using dual exponential smoothing filters. 
@@ -168,7 +274,7 @@ author_profile: true
   <img src="{{ site.baseurl }}/images/MultiDocRAG_cover.jpg" alt="MultiDocRAG Cover Image" class="project-image">
   
   <div class="project-content">
-    <div class="project-kicker"><i class="fa-solid fa-robot"></i> 03 · MACHINE LEARNING</div>
+    <div class="project-kicker"><i class="fa-solid fa-robot"></i> 04 · MACHINE LEARNING</div>
     <div class="project-title">MultiDocRAG</div>
     <p class="project-description">
       A full-stack retrieval-augmented generation (RAG) system designed to perform 
@@ -272,7 +378,7 @@ author_profile: true
   <img src="{{ site.baseurl }}/images/iris_recognition_cover.jpg" alt="Iris Recognition System Cover Image" class="project-image">
   
   <div class="project-content">
-    <div class="project-kicker"><i class="fa-solid fa-robot"></i> 04 · MACHINE LEARNING</div>
+    <div class="project-kicker"><i class="fa-solid fa-robot"></i> 05 · MACHINE LEARNING</div>
     <div class="project-title">Iris Recognition System</div>
     <p class="project-description">
       A full computer vision and pattern recognition pipeline for <strong>iris-based biometric identification</strong>, 
@@ -376,7 +482,7 @@ author_profile: true
   <img src="{{ site.baseurl }}/images/project1.jpg" alt="Housing Project Image" class="project-image">
   
   <div class="project-content">
-    <div class="project-kicker"><i class="fa-solid fa-robot"></i> 05 · MACHINE LEARNING</div>
+    <div class="project-kicker"><i class="fa-solid fa-robot"></i> 06 · MACHINE LEARNING</div>
     <div class="project-title">Housing Price Prediction: An Exploratory Analysis</div>
     <p class="project-description">
       Built a housing price prediction pipeline using exploratory data analysis, feature engineering, and regression/ML models including Ridge, LASSO, Random Forest, and Group LASSO. 
@@ -456,7 +562,7 @@ author_profile: true
 <div class="project-card" id="card-project2" data-tags="causal" data-details-id="project2">
   <img src="{{ site.baseurl }}/images/project2.jpg" alt="Project Image" class="project-image">
   <div class="project-content">
-    <div class="project-kicker"><i class="fa-solid fa-scale-balanced"></i> 06 · CAUSAL INFERENCE</div>
+    <div class="project-kicker"><i class="fa-solid fa-scale-balanced"></i> 07 · CAUSAL INFERENCE</div>
     <div class="project-title">Socioeconomic Drivers of Crime in San Francisco</div>
     <p class="project-description">
       Built a large-scale spatial econometrics pipeline linking 900k+ SF police incident records with ACS socioeconomic panel data. 
@@ -550,7 +656,7 @@ author_profile: true
 <div class="project-card" data-tags="other" data-details-id="project3">
   <img src="{{ site.baseurl }}/images/project3.jpg" alt="Ikebana Site Image" class="project-image">
   <div class="project-content">
-    <div class="project-kicker"><i class="fa-solid fa-palette"></i> 07 · WEB &amp; DESIGN</div>
+    <div class="project-kicker"><i class="fa-solid fa-palette"></i> 08 · WEB &amp; DESIGN</div>
     <div class="project-title">Ikebana Portfolio — Immersive Front-End Microsite</div>
     <p class="project-description">
       A handcrafted, single-page microsite that turns my Ikebana course portfolio into an immersive digital experience. 

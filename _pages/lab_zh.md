@@ -2,27 +2,68 @@
 layout: default
 permalink: /zh/lab/
 title: "决策实验室"
-excerpt: "从我的项目里挑出四个关键决策做成可以动手调的小工具：真实 USD/CAD 数据上的回测、旧金山犯罪论文的系数、审核队列的截断点，以及 A/B 测试样本量。"
+excerpt: "从我的项目里挑出五个关键决策做成可以动手调的小工具：订阅续约审核的经济账、真实 USD/CAD 数据上的回测、旧金山犯罪论文的系数、审核队列的截断点，以及 A/B 测试样本量。"
 author_profile: true
 lang: "zh"
 ---
 
 {% include lab-style.html %}
 
-<div class="lab" id="lab" data-base="{{ site.baseurl }}" data-lang="zh" markdown="0">
+<div class="lab tex2jax_ignore" id="lab" data-base="{{ site.baseurl }}" data-lang="zh" markdown="0">
 
 <div class="cw-hero">
   <span class="cw-eyebrow">决策实验室</span>
   <h1>换一组假设，看我的结论还成不成立</h1>
-  <p class="cw-sub">下面每个项目最后都落在一个决定上：信哪组参数，信哪个模型的误差区间，审核队列从哪里截断，测试要跑多久。这四个小工具让你自己来做这个决定。其中两个用的是真实数据和论文里公开的结果表；另外两个用的是模拟数据或公式，因为原始数据属于我实习过的公司。每个工具上都标明了数据来源。</p>
+  <p class="cw-sub">下面每个项目最后都落在一个决定上：哪些账户值得人去看，信哪组参数，信哪个模型的误差区间，审核队列从哪里截断，测试要跑多久。这五个小工具让你自己来做这个决定。每个工具都标明了数字的来源：项目自己生成的合成数据、真实市场数据、论文公开的结果表、模拟数据或公式。原始数据属于我实习过的公司的，我都换成了生成的数据。</p>
 </div>
 
 <ol class="lab-index">
+  <li><a href="#renewal"><span class="src">项目数据 · 合成</span><b>哪些续约值得人工审核</b><span class="q">该审多少个账户，按什么顺序审？</span></a></li>
   <li><a href="#fx"><span class="src">真实数据</span><b>USD/CAD 均线交叉回测</b><span class="q">哪组参数站得住？扣掉交易成本还站得住吗？</span></a></li>
   <li><a href="#crime"><span class="src">论文结果表</span><b>旧金山犯罪：哪些效应经得起检验</b><span class="q">换成合适的计数模型，结论还剩多少？</span></a></li>
   <li><a href="#queue"><span class="src sim">模拟数据</span><b>审核队列从哪里截断</b><span class="q">少审多少，才不会漏掉重大异常？</span></a></li>
   <li><a href="#ab"><span class="src sim">公式</span><b>A/B 测试样本量</b><span class="q">你的流量测得出你想要的提升吗？</span></a></li>
 </ol>
+
+<!-- ============ 0. RenewalLens ============ -->
+<section class="lab-card" id="renewal" aria-labelledby="rl-h">
+  <header>
+    <span class="src">项目数据 · 231 个合成账户</span>
+    <h2 id="rl-h">哪些续约值得花人去审？</h2>
+    <p class="from">来自项目 <a href="{{ site.baseurl }}/zh/projects/#card-project_renewal">RenewalLens</a>。我的流程找出了 231 个需要做定价审核的订阅账户。按 4% 的情景算，这个缺口一年值 $65,319；但每审一个都要花分析师的时间，有些合同不允许调价，有些客户会因此流失。这里是项目里的审核经济模型，逐行搬过来的：用项目的假设，结果和报告里的数字完全一致。</p>
+  </header>
+
+  <div class="bar">
+    <button type="button" class="preset" id="rl-reset">项目假设</button>
+  </div>
+
+  <div class="ctl">
+    <div><label for="rl-u">涨价幅度 <output id="rl-u-v">4.0%</output></label><input id="rl-u" type="range" min="2.5" max="6" step="0.5" value="4"></div>
+    <div><label for="rl-d">涨价带来的额外流失 <output id="rl-d-v">1.50%</output></label><input id="rl-d" type="range" min="0" max="6" step="0.25" value="1.5"><span class="hint">客户因为涨价而离开的额外概率。</span></div>
+    <div><label for="rl-m">毛利率 <output id="rl-m-v">80%</output></label><input id="rl-m" type="range" min="60" max="100" step="5" value="80"></div>
+    <div><label for="rl-h">计算年限 <output id="rl-h-v">3 年</output></label><input id="rl-h" type="range" min="1" max="5" step="1" value="3"></div>
+    <div><label for="rl-pc">合同允许调价：历史干净 <output id="rl-pc-v">70%</output></label><input id="rl-pc" type="range" min="40" max="95" step="5" value="70"></div>
+    <div><label for="rl-pe">合同允许调价：有例外迹象 <output id="rl-pe-v">15%</output></label><input id="rl-pe" type="range" min="0" max="40" step="5" value="15"><span class="hint">最近调过价、手动定价、折扣到期等。</span></div>
+    <div><label for="rl-hrs">每个账户的审核时间 <output id="rl-hrs-v">4.0 小时</output></label><input id="rl-hrs" type="range" min="1" max="8" step="0.5" value="4"><span class="hint">按每小时 $100 算，含查合同的时间。</span></div>
+    <div><label for="rl-cap">团队能审的账户数 <output id="rl-cap-v">50</output></label><input id="rl-cap" type="range" min="1" max="231" step="1" value="50"></div>
+  </div>
+
+  <div class="kpis" aria-live="polite">
+    <div><b id="rl-be">–</b><span>额外流失超过这个值，涨价就不划算</span></div>
+    <div><b id="rl-exp">–</b><span id="rl-exp-l">扣审核成本前，第一年预期能拿到的</span></div>
+    <div><b id="rl-best">–</b><span id="rl-best-l">最好的审核顺序</span></div>
+    <div><b id="rl-all">–</b><span>231 个全部人工审一遍</span></div>
+  </div>
+  <p class="read" id="rl-read"></p>
+
+  <h3>审完前 N 个账户后的预期净值</h3>
+  <div class="legend" id="rl-legend"></div>
+  <svg class="chart" id="rl-plot" role="img" aria-label="不同审核顺序下的累计预期净值"></svg>
+  <p class="note" style="margin-top:.4rem">圆点是每种顺序该停下来的位置。虚线是上限：它事先知道哪些账户是例外，而审之前没有分析师能知道。</p>
+
+  <div class="takeaway"><p><b>让我改主意的地方：</b>我做的优先级分数很擅长找出“需要看一眼”的账户，因为它刻意不看账户大小。可一旦审核时间要花钱，大小就很重要了。所以最后分数用来筛选，排队则按价值加权的顺序。试试把审核时间调到 6 小时，或者把年限调到 1 年。</p></div>
+  <p class="note">每个账户的价值 = 合同允许调价的概率 × 未调价部分的 ARR × (涨幅 − 额外流失 × (涨幅 + 毛利率)) × 年限 − 审核成本。231 个账户和它们的信号都来自项目生成的合成账单数据，不是任何真实公司的数据；所有经济参数都是假设。</p>
+</section>
 
 <!-- ============ 1. FX ============ -->
 <section class="lab-card" id="fx" aria-labelledby="fx-h">
