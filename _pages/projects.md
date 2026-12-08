@@ -75,7 +75,7 @@ author_profile: true
 
 <!-- Project: RenewalLens -->
 <div class="project-card tex2jax_ignore" id="card-project_renewal" data-tags="revenue" data-details-id="project_renewal">
-  <img src="{{ site.baseurl }}/images/renewal-lens/cover.jpg" alt="RenewalLens cover image" class="project-image">
+  <img src="{{ site.baseurl }}/images/renewal-lens/cover.jpg?v=2" alt="RenewalLens cover image" class="project-image">
 
   <div class="project-content">
     <div class="project-kicker"><i class="fa-solid fa-file-invoice-dollar"></i> 02 · REVENUE &amp; PRICING</div>
@@ -180,7 +180,7 @@ author_profile: true
 
 <!-- Project: Fintech Onboarding -->
 <div class="project-card tex2jax_ignore" id="card-project_onboarding" data-tags="risk" data-details-id="project_onboarding">
-  <img src="{{ site.baseurl }}/images/fintech-onboarding/cover.jpg" alt="Fintech Onboarding cover image" class="project-image">
+  <img src="{{ site.baseurl }}/images/fintech-onboarding/cover.jpg?v=2" alt="Fintech Onboarding cover image" class="project-image">
 
   <div class="project-content">
     <div class="project-kicker"><i class="fa-solid fa-shield-halved"></i> 03 · RISK &amp; OPERATIONS</div>
