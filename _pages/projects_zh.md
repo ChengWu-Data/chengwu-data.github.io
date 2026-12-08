@@ -60,7 +60,7 @@ lang: "zh"
 
 <!-- Project: RenewalLens -->
 <div class="project-card tex2jax_ignore" id="card-project_renewal" data-tags="revenue" data-details-id="project_renewal">
-  <img src="{{ site.baseurl }}/images/renewal-lens/cover.jpg" alt="RenewalLens 封面图" class="project-image">
+  <img src="{{ site.baseurl }}/images/renewal-lens/cover.jpg?v=2" alt="RenewalLens 封面图" class="project-image">
 
   <div class="project-content">
     <div class="project-kicker"><i class="fa-solid fa-file-invoice-dollar"></i> 02 · 营收 / 定价</div>
@@ -162,7 +162,7 @@ lang: "zh"
 
 <!-- Project: Fintech Onboarding -->
 <div class="project-card tex2jax_ignore" id="card-project_onboarding" data-tags="risk" data-details-id="project_onboarding">
-  <img src="{{ site.baseurl }}/images/fintech-onboarding/cover.jpg" alt="Fintech Onboarding 封面图" class="project-image">
+  <img src="{{ site.baseurl }}/images/fintech-onboarding/cover.jpg?v=2" alt="Fintech Onboarding 封面图" class="project-image">
 
   <div class="project-content">
     <div class="project-kicker"><i class="fa-solid fa-shield-halved"></i> 03 · 风控 / 运营</div>
